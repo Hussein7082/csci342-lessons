@@ -1,9 +1,9 @@
 window.TIMINGS = {
  "intro": {
-  "dur": 11.651,
+  "dur": 9.874,
   "marks": {
-   "plan": 3.259,
-   "parts": 6.637
+   "plan": 2.736,
+   "parts": 5.522
   },
   "cues": [
    [
@@ -11,20 +11,20 @@ window.TIMINGS = {
     "Module eleven: IPv4 addressing."
    ],
    [
-    3.259,
+    2.736,
     "This first lesson is about the structure of an address: its network part, its host part, and the mask that tells them apart."
    ]
   ]
  },
  "parts": {
-  "dur": 30.328,
+  "dur": 31.425,
   "marks": {
-   "addr": 3.665,
-   "bits": 13.011,
-   "two": 17.004,
-   "net": 20.162,
-   "host": 24.609,
-   "street": 27.546
+   "addr": 4.013,
+   "bits": 13.406,
+   "two": 17.76,
+   "net": 20.953,
+   "host": 25.875,
+   "street": 28.673
   },
   "cues": [
    [
@@ -32,27 +32,27 @@ window.TIMINGS = {
     "Every device on an IP network needs an address."
    ],
    [
-    3.665,
+    4.013,
     "An IPv4 address like 192.168.10.10 is written as four numbers, called octets."
    ],
    [
-    13.011,
+    13.406,
     "Underneath, it is thirty-two bits: eight bits per octet."
    ],
    [
-    17.004,
+    17.76,
     "Those bits split into two portions."
    ],
    [
-    20.162,
+    20.953,
     "The network portion is the same for every device on the same network."
    ],
    [
-    24.609,
+    25.875,
     "The host portion is unique to each device."
    ],
    [
-    27.546,
+    28.673,
     "It is like a street name and a house number."
    ]
   ]
