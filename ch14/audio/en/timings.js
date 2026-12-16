@@ -1,9 +1,9 @@
 window.TIMINGS = {
  "intro": {
-  "dur": 7.176,
+  "dur": 7.471,
   "marks": {
-   "vlsm": 2.366,
-   "design": 4.384
+   "vlsm": 2.411,
+   "design": 4.621
   },
   "cues": [
    [
@@ -13,14 +13,14 @@ window.TIMINGS = {
   ]
  },
  "waste": {
-  "dur": 22.008,
+  "dur": 21.682,
   "marks": {
-   "wans": 1.988,
-   "big": 6.43,
-   "mask27": 10.297,
-   "links": 14.751,
-   "each": 17.524,
-   "total": 20.558
+   "wans": 1.846,
+   "big": 5.909,
+   "mask27": 9.412,
+   "links": 14.346,
+   "each": 16.765,
+   "total": 20.198
   },
   "cues": [
    [
@@ -28,35 +28,35 @@ window.TIMINGS = {
     "Here is a network with four LANs, joined by three point-to-point WAN links."
    ],
    [
-    4.607,
+    4.129,
     "That makes seven subnets."
    ],
    [
-    6.43,
+    5.909,
     "The largest LAN, building D, needs twenty-eight hosts."
    ],
    [
-    10.297,
+    9.412,
     "A slash twenty-seven gives eight subnets of thirty hosts, so it fits."
    ],
    [
-    14.751,
+    14.346,
     "But a WAN link needs only two addresses."
    ],
    [
-    17.524,
+    16.765,
     "Each slash twenty-seven link wastes twenty-eight of them: eighty-four in total."
    ]
   ]
  },
  "vlsm": {
-  "dur": 24.48,
+  "dur": 28.369,
   "marks": {
-   "spare": 5.519,
-   "last": 8.579,
-   "split": 14.568,
-   "use": 18.488,
-   "left": 20.219
+   "spare": 6.44,
+   "last": 9.865,
+   "split": 17.515,
+   "use": 21.927,
+   "left": 23.881
   },
   "cues": [
    [
@@ -64,29 +64,29 @@ window.TIMINGS = {
     "VLSM, variable length subnet masking, fixes this by subnetting a subnet."
    ],
    [
-    5.519,
+    6.44,
     "Keep the four LAN subnets as slash twenty-sevens."
    ],
    [
-    8.579,
+    9.865,
     "Take a spare slash twenty-seven, 192.168.20.224, and split it into eight slash thirties, of four addresses each."
    ],
    [
-    18.488,
+    21.927,
     "Three of them serve the WAN links, and five are left for later."
    ],
    [
-    21.951,
+    25.665,
     "No big blocks are wasted on links."
    ]
   ]
  },
  "rule": {
-  "dur": 11.736,
+  "dur": 12.487,
   "marks": {
-   "largest": 2.092,
-   "next": 4.241,
-   "smallest": 5.478
+   "largest": 1.796,
+   "next": 4.222,
+   "smallest": 5.639
   },
   "cues": [
    [
@@ -94,13 +94,13 @@ window.TIMINGS = {
     "The rule for VLSM: always start with the largest subnet, then the next largest, until the smallest one is placed."
    ],
    [
-    7.55,
+    8.135,
     "Placing big blocks first keeps every subnet on a clean boundary."
    ]
   ]
  },
  "q1": {
-  "dur": 2.64,
+  "dur": 1.855,
   "marks": {},
   "cues": [
    [
@@ -108,19 +108,19 @@ window.TIMINGS = {
     "Your turn."
    ],
    [
-    1.131,
+    0.615,
     "Subnet a subnet."
    ]
   ]
  },
  "example": {
-  "dur": 34.2,
+  "dur": 37.851,
   "marks": {
-   "s60": 12.537,
-   "s28": 18.357,
-   "s12": 23.54,
-   "s2": 27.849,
-   "free": 31.066
+   "s60": 12.906,
+   "s28": 19.617,
+   "s12": 25.631,
+   "s2": 30.38,
+   "free": 34.153
   },
   "cues": [
    [
@@ -128,33 +128,33 @@ window.TIMINGS = {
     "Let's try one."
    ],
    [
-    1.248,
+    1.157,
     "From 192.168.1.0/24, we need four subnets: sixty hosts, twenty-eight hosts, twelve hosts, and a two-host WAN link."
    ],
    [
-    12.537,
+    12.906,
     "Sixty hosts need six host bits: a slash twenty-six, from dot zero to dot sixty-three."
    ],
    [
-    18.357,
+    19.617,
     "Twenty-eight hosts need five: a slash twenty-seven, starting at dot sixty-four."
    ],
    [
-    23.54,
+    25.631,
     "Twelve hosts need four: a slash twenty-eight at dot ninety-six."
    ],
    [
-    27.849,
+    30.38,
     "And the link takes a slash thirty at dot one twelve."
    ],
    [
-    31.066,
+    34.153,
     "Everything from dot one sixteen up is still free."
    ]
   ]
  },
  "q2": {
-  "dur": 2.712,
+  "dur": 2.22,
   "marks": {},
   "cues": [
    [
@@ -162,18 +162,18 @@ window.TIMINGS = {
     "Your turn."
    ],
    [
-    1.131,
+    0.685,
     "Place the next subnet."
    ]
   ]
  },
  "plan": {
-  "dur": 20.52,
+  "dur": 21.551,
   "marks": {
-   "s1": 5.349,
-   "s2": 9.347,
-   "s3": 12.029,
-   "s4": 16.339
+   "s1": 5.789,
+   "s2": 9.934,
+   "s3": 12.674,
+   "s4": 17.295
   },
   "cues": [
    [
@@ -181,32 +181,32 @@ window.TIMINGS = {
     "VLSM is one tool in a bigger job: planning the addresses of a whole network."
    ],
    [
-    5.349,
+    5.789,
     "First, study the network, and how each area will be divided."
    ],
    [
-    9.347,
+    9.934,
     "Count the subnets, and the hosts in each one."
    ],
    [
-    12.029,
+    12.674,
     "Decide which parts use private addresses, and which need public ones."
    ],
    [
-    16.339,
+    17.295,
     "And plan the DHCP address pools, and the VLAN pools."
    ]
   ]
  },
  "devices": {
-  "dur": 30.216,
+  "dur": 34.168,
   "marks": {
-   "clients": 3.162,
-   "servers": 9.581,
-   "public": 13.409,
-   "inter": 17.863,
-   "gw": 22.876,
-   "pattern": 26.131
+   "clients": 3.019,
+   "servers": 10.201,
+   "public": 13.998,
+   "inter": 19.292,
+   "gw": 25.329,
+   "pattern": 29.23
   },
   "cues": [
    [
@@ -214,33 +214,33 @@ window.TIMINGS = {
     "Different devices get addresses in different ways."
    ],
    [
-    3.162,
+    3.019,
     "End users' computers mostly use DHCP: fewer errors, and less work for support staff."
    ],
    [
-    9.581,
+    10.201,
     "Servers and printers need predictable, static addresses."
    ],
    [
-    13.409,
+    13.998,
     "Servers reached from the internet need a public address, usually through NAT."
    ],
    [
-    17.863,
+    19.292,
     "Switches and other intermediary devices get addresses for management and monitoring."
    ],
    [
-    22.876,
+    25.329,
     "And the router is the gateway for the hosts in its network."
    ],
    [
-    26.131,
+    29.23,
     "It helps to use the same pattern in every subnet, like this example."
    ]
   ]
  },
  "q3": {
-  "dur": 3.144,
+  "dur": 2.22,
   "marks": {},
   "cues": [
    [
@@ -248,19 +248,19 @@ window.TIMINGS = {
     "Your turn."
    ],
    [
-    1.131,
+    0.627,
     "Static or DHCP?"
    ]
   ]
  },
  "wrap": {
-  "dur": 19.416,
+  "dur": 20.428,
   "marks": {
-   "w1": 1.118,
-   "w2": 4.646,
-   "w3": 9.36,
-   "w4": 13.084,
-   "end": 17.446
+   "w1": 0.766,
+   "w2": 4.199,
+   "w3": 9.783,
+   "w4": 13.893,
+   "end": 18.483
   },
   "cues": [
    [
@@ -268,29 +268,29 @@ window.TIMINGS = {
     "To sum up."
    ],
    [
-    1.118,
+    0.766,
     "Equal-size subnets waste addresses on small links."
    ],
    [
-    4.646,
+    4.199,
     "VLSM subnets a subnet, so each subnet gets the size it needs."
    ],
    [
-    9.36,
+    9.783,
     "Place the largest subnet first, and work down to the smallest."
    ],
    [
-    13.084,
+    13.893,
     "Plan the whole network, and give each kind of device its own addressing pattern."
    ],
    [
-    17.446,
+    18.483,
     "Now try the lesson practice."
    ]
   ]
  },
  "final1": {
-  "dur": 2.928,
+  "dur": 2.09,
   "marks": {},
   "cues": [
    [
@@ -298,13 +298,13 @@ window.TIMINGS = {
     "Lesson practice."
    ],
    [
-    1.547,
+    0.894,
     "Put it all together."
    ]
   ]
  },
  "finish": {
-  "dur": 4.68,
+  "dur": 4.963,
   "marks": {},
   "cues": [
    [
@@ -312,7 +312,7 @@ window.TIMINGS = {
     "Well done."
    ],
    [
-    1.092,
+    0.925,
     "That is the end of module eleven: IPv4 addressing."
    ]
   ]
