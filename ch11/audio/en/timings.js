@@ -1,9 +1,9 @@
 window.TIMINGS = {
  "intro": {
-  "dur": 10.397,
+  "dur": 11.102,
   "marks": {
-   "plan": 3.015,
-   "parts": 6.13
+   "plan": 3.27,
+   "parts": 6.498
   },
   "cues": [
    [
@@ -11,20 +11,20 @@ window.TIMINGS = {
     "Module eleven: IPv4 addressing."
    ],
    [
-    3.015,
+    3.27,
     "This first lesson is about the structure of an address: its network part, its host part, and the mask that tells them apart."
    ]
   ]
  },
  "parts": {
-  "dur": 29.91,
+  "dur": 28.865,
   "marks": {
-   "addr": 3.17,
-   "bits": 12.674,
-   "two": 17.341,
-   "net": 19.725,
-   "host": 24.226,
-   "street": 26.97
+   "addr": 3.433,
+   "bits": 12.036,
+   "two": 15.821,
+   "net": 18.251,
+   "host": 22.845,
+   "street": 25.98
   },
   "cues": [
    [
@@ -32,37 +32,37 @@ window.TIMINGS = {
     "Every device on an IP network needs an address."
    ],
    [
-    3.17,
+    3.433,
     "An IPv4 address like 192.168.10.10 is written as four numbers, called octets."
    ],
    [
-    12.674,
+    12.036,
     "Underneath, it is thirty-two bits: eight bits per octet."
    ],
    [
-    17.341,
+    15.821,
     "Those bits split into two portions."
    ],
    [
-    19.725,
+    18.251,
     "The network portion is the same for every device on the same network."
    ],
    [
-    24.226,
+    22.845,
     "The host portion is unique to each device."
    ],
    [
-    26.97,
+    25.98,
     "It is like a street name and a house number."
    ]
   ]
  },
  "binary": {
-  "dur": 17.136,
+  "dur": 16.248,
   "marks": {
-   "cols": 2.887,
-   "pick": 9.981,
-   "res": 13.591
+   "cols": 3.015,
+   "pick": 9.795,
+   "res": 13.15
   },
   "cues": [
    [
@@ -70,22 +70,22 @@ window.TIMINGS = {
     "How does 192 become eight bits?"
    ],
    [
-    2.887,
+    3.015,
     "Each bit has a place value: 128, sixty-four, thirty-two, sixteen, eight, four, two and one."
    ],
    [
-    9.981,
+    9.795,
     "192 is 128 plus sixty-four, so its bits are one, one, then six zeros."
    ]
   ]
  },
  "mask": {
-  "dur": 22.57,
+  "dur": 22.152,
   "marks": {
-   "mask": 4.872,
-   "ones": 13.115,
-   "zeros": 15.902,
-   "compare": 18.34
+   "mask": 4.896,
+   "ones": 12.883,
+   "zeros": 15.658,
+   "compare": 17.863
   },
   "cues": [
    [
@@ -93,32 +93,32 @@ window.TIMINGS = {
     "So where does the network portion end?"
    ],
    [
-    2.423,
+    2.365,
     "The address alone does not say."
    ],
    [
-    4.872,
+    4.896,
     "That is the job of the subnet mask, here 255.255.255.0."
    ],
    [
-    13.115,
+    12.883,
     "A one in the mask marks a network bit, and a zero marks a host bit."
    ],
    [
-    18.34,
+    17.863,
     "The mask is compared with the address bit by bit, from left to right."
    ]
   ]
  },
  "anding": {
-  "dur": 26.593,
+  "dur": 26.697,
   "marks": {
-   "rule": 2.248,
-   "rule2": 6.614,
-   "apply": 8.982,
-   "o123": 12.744,
-   "o4": 17.574,
-   "result": 20.801
+   "rule": 2.388,
+   "rule2": 6.556,
+   "apply": 8.994,
+   "o123": 12.639,
+   "o4": 17.446,
+   "result": 20.778
   },
   "cues": [
    [
@@ -126,33 +126,33 @@ window.TIMINGS = {
     "That comparison is called anding."
    ],
    [
-    2.248,
+    2.388,
     "The logical AND gives one only when both bits are one."
    ],
    [
-    6.614,
+    6.556,
     "Anything with a zero gives zero."
    ],
    [
-    8.982,
+    8.994,
     "AND the address with the mask, one octet at a time."
    ],
    [
-    12.744,
+    12.639,
     "Where the mask is 255, the octet passes through unchanged."
    ],
    [
-    17.574,
+    17.446,
     "Where the mask is zero, the octet becomes zero."
    ],
    [
-    20.801,
+    20.778,
     "The result is the network address: 192.168.10.0."
    ]
   ]
  },
  "q1": {
-  "dur": 2.325,
+  "dur": 2.691,
   "marks": {},
   "cues": [
    [
@@ -160,18 +160,18 @@ window.TIMINGS = {
     "Your turn."
    ],
    [
-    0.662,
+    0.813,
     "AND an address with its mask."
    ]
   ]
  },
  "prefix": {
-  "dur": 30.772,
+  "dur": 31.713,
   "marks": {
-   "count": 4.837,
-   "slash": 11.618,
-   "table": 14.729,
-   "last": 16.76
+   "count": 5.174,
+   "slash": 13.51,
+   "table": 17.55,
+   "last": 19.419
   },
   "cues": [
    [
@@ -179,25 +179,25 @@ window.TIMINGS = {
     "Writing the whole mask is long, so we usually write a prefix length instead."
    ],
    [
-    4.837,
+    5.174,
     "Count the ones in the mask: 255.255.255.0 has twenty-four."
    ],
    [
-    11.618,
+    13.51,
     "Write that after a slash: slash twenty-four."
    ],
    [
-    14.729,
+    17.55,
     "Here are the common masks."
    ],
    [
-    16.76,
+    19.419,
     "In the last octet, each extra one bit adds the next place value: 128, then 192, 224, 240, 248, and 252, which is slash thirty."
    ]
   ]
  },
  "q2": {
-  "dur": 2.508,
+  "dur": 2.351,
   "marks": {},
   "cues": [
    [
@@ -211,13 +211,13 @@ window.TIMINGS = {
   ]
  },
  "three": {
-  "dur": 32.862,
+  "dur": 33.019,
   "marks": {
-   "netaddr": 3.526,
-   "first": 9.702,
-   "last": 13.812,
-   "bc": 18.236,
-   "usable": 25.422
+   "netaddr": 3.758,
+   "first": 9.853,
+   "last": 14.195,
+   "bc": 18.827,
+   "usable": 25.782
   },
   "cues": [
    [
@@ -225,23 +225,23 @@ window.TIMINGS = {
     "Inside every network there are three kinds of addresses."
    ],
    [
-    3.526,
+    3.758,
     "With all host bits set to zero, you get the network address: it names the network itself."
    ],
    [
-    9.702,
+    9.853,
     "Host bits ending in a single one give the first host address."
    ],
    [
-    13.812,
+    14.195,
     "Host bits all ones, except the last, give the last host address."
    ],
    [
-    18.236,
+    18.827,
     "And with all host bits set to one, you get the broadcast address, which reaches every host on the network."
    ],
    [
-    25.422,
+    25.782,
     "So a slash twenty-four network has two hundred fifty-six addresses, and two hundred fifty-four of them can be given to hosts."
    ]
   ]
@@ -255,19 +255,19 @@ window.TIMINGS = {
     "Your turn."
    ],
    [
-    0.662,
+    0.673,
     "Find the special addresses."
    ]
   ]
  },
  "wrap": {
-  "dur": 28.003,
+  "dur": 27.193,
   "marks": {
-   "w1": 0.913,
-   "w2": 7.125,
-   "w3": 12.546,
-   "w4": 19.188,
-   "end": 26.003
+   "w1": 1.064,
+   "w2": 7.299,
+   "w3": 12.465,
+   "w4": 19.164,
+   "end": 25.166
   },
   "cues": [
    [
@@ -275,29 +275,29 @@ window.TIMINGS = {
     "To sum up."
    ],
    [
-    0.913,
+    1.064,
     "An IPv4 address is thirty-two bits: a network portion and a host portion."
    ],
    [
-    7.125,
+    7.299,
     "The subnet mask marks them: ones for network, zeros for host."
    ],
    [
-    12.546,
+    12.465,
     "ANDing the address with the mask gives the network address, and the prefix length counts the mask's ones."
    ],
    [
-    19.188,
+    19.164,
     "Host bits all zeros give the network address; all ones give the broadcast address."
    ],
    [
-    26.003,
+    25.166,
     "Now try the lesson practice."
    ]
   ]
  },
  "final1": {
-  "dur": 2.22,
+  "dur": 2.456,
   "marks": {},
   "cues": [
    [
@@ -305,13 +305,13 @@ window.TIMINGS = {
     "Lesson practice."
    ],
    [
-    0.952,
+    1.126,
     "Put it all together."
    ]
   ]
  },
  "finish": {
-  "dur": 5.381,
+  "dur": 5.251,
   "marks": {},
   "cues": [
    [
