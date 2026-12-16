@@ -1,9 +1,9 @@
 window.TIMINGS = {
  "intro": {
-  "dur": 9.874,
+  "dur": 10.397,
   "marks": {
-   "plan": 2.736,
-   "parts": 5.522
+   "plan": 3.015,
+   "parts": 6.13
   },
   "cues": [
    [
@@ -11,20 +11,20 @@ window.TIMINGS = {
     "Module eleven: IPv4 addressing."
    ],
    [
-    2.736,
+    3.015,
     "This first lesson is about the structure of an address: its network part, its host part, and the mask that tells them apart."
    ]
   ]
  },
  "parts": {
-  "dur": 31.425,
+  "dur": 29.91,
   "marks": {
-   "addr": 4.013,
-   "bits": 13.406,
-   "two": 17.76,
-   "net": 20.953,
-   "host": 25.875,
-   "street": 28.673
+   "addr": 3.17,
+   "bits": 12.674,
+   "two": 17.341,
+   "net": 19.725,
+   "host": 24.226,
+   "street": 26.97
   },
   "cues": [
    [
@@ -32,37 +32,37 @@ window.TIMINGS = {
     "Every device on an IP network needs an address."
    ],
    [
-    4.013,
+    3.17,
     "An IPv4 address like 192.168.10.10 is written as four numbers, called octets."
    ],
    [
-    13.406,
+    12.674,
     "Underneath, it is thirty-two bits: eight bits per octet."
    ],
    [
-    17.76,
+    17.341,
     "Those bits split into two portions."
    ],
    [
-    20.953,
+    19.725,
     "The network portion is the same for every device on the same network."
    ],
    [
-    25.875,
+    24.226,
     "The host portion is unique to each device."
    ],
    [
-    28.673,
+    26.97,
     "It is like a street name and a house number."
    ]
   ]
  },
  "binary": {
-  "dur": 19.722,
+  "dur": 17.136,
   "marks": {
-   "cols": 3.769,
-   "pick": 12.361,
-   "res": 15.964
+   "cols": 2.887,
+   "pick": 9.981,
+   "res": 13.591
   },
   "cues": [
    [
@@ -70,11 +70,11 @@ window.TIMINGS = {
     "How does 192 become eight bits?"
    ],
    [
-    3.769,
+    2.887,
     "Each bit has a place value: 128, sixty-four, thirty-two, sixteen, eight, four, two and one."
    ],
    [
-    12.361,
+    9.981,
     "192 is 128 plus sixty-four, so its bits are one, one, then six zeros."
    ]
   ]
