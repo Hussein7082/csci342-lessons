@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Transport Layer — CSCI342 Computer Networks</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render"><!-- hold the first frame until the player exists, so the page transition can run -->
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../brand.js"></script>
+<script src="../net.js"></script>
+<script src="audio/en/timings.js"></script>
+<script>
+'use strict';
+const CHAPTER = { number: 15, label: '14.1', title: 'The transport layer: TCP and UDP', minutes: 8, language: 'en' };
+// Play the narration straight from its <audio> elements, not through Web Audio: opened from disk (file://) or inside a
+// sandboxed frame, Web Audio turns a clip from another origin into silence. This lesson has no music or effects.
+window.AudioContext = undefined;
+const C_TCP = C_NET, C_UDP = C_MC, C_PORT = C_HOST, C_APP = COL.task;
+
+// A labelled box with an optional second line; returns its group.
+function box(p, x, y, w, h, c, text, t0, { size = 26, sub = '', fill = .12, mono: isMono = false } = {}) {
+  const g = appear(p, t0, .4);
+  rect(g, x, y, w, h, c, { fill: mix(COL.board, c, fill) });
+  (isMono ? mono : lbl)(g, text, x + w / 2, y + h / 2 + (sub ? -4 : 9), { size, fill: c, weight: 700 });
+  if (sub) lbl(g, sub, x + w / 2, y + h / 2 + 24, { size: 18, fill: COL.dim, weight: 500 });
+  return g;
+}
+// A segment block with a number, that can travel.
+function seg(p, n, x, y, c, t0, { w = 70, h = 46 } = {}) {
+  const g = G(p, { x, y, o: 0 });
+  rect(g, -w / 2, -h / 2, w, h, c, { fill: mix(COL.board, c, .35), rx: 6, sw: 2 });
+  mono(g, String(n), 0, 9, { size: 24, weight: 700, fill: c });
+  show(g, t0, .3);
+  return g;
+}
+function cross(p, x, y, t0, s = 22) {
+  const g = appear(p, t0, .2);
+  path(g, `M${x - s} ${y - s}L${x + s} ${y + s}M${x + s} ${y - s}L${x - s} ${y + s}`, { stroke: COL.bad, 'stroke-width': 6, 'stroke-linecap': 'round', fill: 'none' });
+  return g;
+}
+
+const BEATS = [
+  ['intro', 'The transport layer', (m) => {
+    const p = panel(0);
+    titleCard(p, 'CSCI342 · Module 14 · Transport Layer', 'The Transport Layer');
+    box(p, 470, 520, 300, 100, C_TCP, 'TCP', m('tcp'), { size: 40, sub: 'reliable' });
+    box(p, 830, 520, 300, 100, C_UDP, 'UDP', m('tcp', .3), { size: 40, sub: 'fast' });
+  }],
+
+  ['role', 'Role of the transport layer', (m) => {
+    const p = panel(0);
+    const L = 140, R = 1060, W = 400, rows = [['Application', 130, C_APP], ['Transport', 270, C_PORT], ['Network (IP)', 370, C_TCP], ['Link', 460, COL.dim]];
+    [L, R].forEach((x0, k) => {
+      show(lbl(p, k ? 'host B' : 'host A', x0 + W / 2, 105, { size: 24, fill: COL.dim, o: 0 }), .2);
+      rows.forEach(([name, y, c], i) => {
+        if (i === 0) return;
+        box(p, x0, y, W, 70, c, name, .3 + i * .1, { size: 24, fill: .08 });
+      });
+      ['web', 'mail', 'chat'].forEach((a, i) => box(p, x0 + i * 140, 130, 120, 80, [C_APP, C_UDP, COL.int][i], a, m('apps', i * .25), { size: 22 }));
+    });
+    wire(p, L + W / 2, 530, L + W / 2, 600, .6); wire(p, R + W / 2, 530, R + W / 2, 600, .6); wire(p, L + W / 2, 600, R + W / 2, 600, .6);
+    draw(path(p, `M${L + W} 305 C 780 220, 820 220, ${R} 305`, { stroke: C_PORT, 'stroke-width': 3, 'stroke-dasharray': '10 8', fill: 'none' }, { d: 0 }), m('logical'), .8);
+    show(lbl(p, 'logical link, app to app', 800, 215, { size: 22, fill: C_PORT, o: 0 }), m('logical', .5));
+    // data cut into segments with headers
+    const colors = [C_APP, C_UDP, COL.int];
+    for (let i = 0; i < 3; i++) {
+      const x = 640 + i * 105;
+      const sg = appear(p, m('segment', i * .2), .3);
+      rect(sg, x, 380, 90, 40, C_APP, { fill: mix(COL.board, C_APP, .3), rx: 4, sw: 2 });
+      const hd = appear(p, m('header', i * .2), .3);
+      rect(hd, x - 22, 380, 22, 40, C_PORT, { fill: C_PORT, rx: 4, sw: 0 });
+    }
+    show(lbl(p, 'segments + header', 798, 450, { size: 20, fill: COL.dim, o: 0 }), m('header', .4));
+    for (let i = 0; i < 9; i++) packet(p, [[L + W / 2, 600], [R + W / 2, 600]], m('mux', i * .35), { c: colors[i % 3], dur: 1.4, r: 11 });
+    show(lbl(p, 'conversations interleaved', 800, 650, { size: 22, fill: COL.dim, o: 0 }), m('mux', .6));
+    show(lbl(p, 'reassembled → right app', R + W / 2, 235, { size: 22, fill: C_APP, o: 0 }), m('reasm', .3));
+  }],
+
+  ['two', 'TCP and UDP', (m) => {
+    const p = panel(0);
+    const col = (x, c, name, kind, items, marks) => {
+      box(p, x, 110, 600, 90, c, name, marks[0], { size: 40, sub: kind });
+      items.forEach((s, i) => show(lbl(p, '• ' + s, x + 30, 260 + i * 56, { size: 28, anchor: 'start', o: 0 }), marks[1] + i * .5));
+    };
+    col(140, C_TCP, 'TCP', 'connection-oriented', ['sets up a session first', 'numbers every segment', 'acknowledges, resends lost data', 'delivers in order', 'flow control'], [m('tcp'), m('tcp2')]);
+    col(860, C_UDP, 'UDP', 'connectionless', ['no session', 'no acknowledgments', 'no resending', 'best-effort delivery', 'very low overhead'], [m('udp'), m('udp2')]);
+    show(lbl(p, 'every byte, in order → TCP     ·     speed over a lost piece → UDP', 800, 640, { size: 28, fill: COL.task, o: 0 }), m('pick'));
+  }],
+
+  ['q1', 'Your turn', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-tcpudp', prompt: ['TCP or UDP?'],
+    build: grid([
+      { parts: ['Downloading a file'], ans: ['t'], why: 'Every byte must arrive, in order: TCP.' },
+      { parts: ['Sending an email'], ans: ['t'], why: 'Mail must arrive complete: TCP (SMTP).' },
+      { parts: ['A VoIP phone call'], ans: ['u'], why: 'Delay hurts more than a lost piece: UDP.' },
+      { parts: ['A DNS lookup'], ans: ['u'], why: 'One short request and reply: UDP.' },
+      { parts: ['A remote SSH session'], ans: ['t'], why: 'Every keystroke must arrive: TCP.' },
+    ], [['t', 'TCP', C_TCP, '1'], ['u', 'UDP', C_UDP, '2']], { multi: false, text: true }),
+  }], done) }],
+
+  ['headers', 'TCP and UDP headers', (m) => {
+    const p = panel(0);
+    const x0 = 120, W = 760, H = 62, y0 = 160;
+    show(lbl(p, 'TCP header · 20 bytes or more', x0 + W / 2, 125, { size: 26, fill: C_TCP, o: 0 }), m('tcp'));
+    show(mono(p, '← 32 bits →', x0 + W / 2, y0 + 5 * H + 40, { size: 20, fill: COL.dim, o: 0 }), m('tcp'));
+    const row = (i, cells, t0) => { let x = x0; cells.forEach(([s, f, c]) => { box(p, x, y0 + i * H, W * f, H, c, s, t0, { size: 20, fill: .1 }); x += W * f; }); };
+    row(0, [['source port', .5, C_PORT], ['destination port', .5, C_PORT]], m('ports'));
+    row(1, [['sequence number', 1, C_TCP]], m('seq'));
+    row(2, [['acknowledgment number', 1, C_TCP]], m('seq', .4));
+    row(3, [['hdr len', .15, COL.dim], ['res.', .1, COL.dim], ['6 flags', .4, C_UDP], ['window size', .35, C_HOST]], m('flags'));
+    row(4, [['checksum', .5, COL.dim], ['urgent pointer', .5, COL.dim]], m('win'));
+    show(mono(p, 'flags: URG ACK PSH RST SYN FIN', x0 + W / 2, y0 + 5 * H + 80, { size: 22, fill: C_UDP, weight: 700, o: 0 }), m('flags', .6));
+    const ux = 960, UW = 520;
+    show(lbl(p, 'UDP header · 8 bytes', ux + UW / 2, 125, { size: 26, fill: C_UDP, o: 0 }), m('udp'));
+    [[['source port', .5, C_PORT], ['destination port', .5, C_PORT]], [['length', .5, C_UDP], ['checksum', .5, COL.dim]]].forEach((cells, i) => {
+      let x = ux; cells.forEach(([s, f, c]) => { box(p, x, y0 + i * H, UW * f, H, c, s, m('udpf', i * .4), { size: 20, fill: .1 }); x += UW * f; });
+    });
+    show(lbl(p, 'length = header + data', ux + UW / 2, y0 + 2 * H + 40, { size: 20, fill: COL.dim, o: 0 }), m('udpf', 1));
+  }],
+
+  ['ports', 'Port numbers and sockets', (m) => {
+    const p = panel(0);
+    device(p, 'pc', 260, 250, 'client', { t0: .1, sub: '192.168.1.5' });
+    device(p, 'server', 1340, 250, 'web server', { t0: .2, sub: '203.0.113.10' });
+    wire(p, 330, 250, 1270, 250, .3);
+    box(p, 120, 360, 280, 56, C_PORT, 'source port 49152', m('src'), { size: 22, mono: true });
+    box(p, 1200, 360, 280, 56, C_PORT, 'destination port 80', m('dst'), { size: 22, mono: true });
+    packet(p, [[330, 250], [1270, 250]], m('dst', .3), { c: C_PORT, dur: 1.6 });
+    show(mono(p, '192.168.1.5:49152', 260, 465, { size: 26, fill: C_TCP, weight: 700, o: 0 }), m('socket'));
+    show(mono(p, '203.0.113.10:80', 1340, 465, { size: 26, fill: C_TCP, weight: 700, o: 0 }), m('socket', .3));
+    show(lbl(p, 'socket = IP address + port', 800, 420, { size: 24, fill: COL.dim, o: 0 }), m('socket', .4));
+    draw(path(p, 'M450 457 L1150 457', { stroke: C_TCP, 'stroke-width': 3, 'stroke-dasharray': '8 6', fill: 'none' }, { d: 0 }), m('pair'), .6);
+    show(lbl(p, 'socket pair = one conversation', 800, 497, { size: 24, fill: C_TCP, o: 0 }), m('pair', .5));
+    show(lbl(p, 'port ranges', 800, 560, { size: 22, fill: COL.dim, o: 0 }), m('groups'));
+    box(p, 120, 580, 420, 100, C_APP, '0 – 1023', m('wk'), { size: 30, sub: 'well-known', mono: true });
+    box(p, 590, 580, 420, 100, C_HOST, '1024 – 49151', m('reg'), { size: 30, sub: 'registered (IANA)', mono: true });
+    box(p, 1060, 580, 420, 100, C_UDP, '49152 – 65535', m('dyn'), { size: 30, sub: 'dynamic / private', mono: true });
+  }],
+
+  ['common', 'Well-known ports', (m) => {
+    const p = panel(0);
+    const rows = [
+      [['20, 21', 'FTP', 'TCP'], ['22', 'SSH', 'TCP'], ['23', 'Telnet', 'TCP'], ['25', 'SMTP', 'TCP']],
+      [['53', 'DNS', 'UDP, TCP'], ['67, 68', 'DHCP', 'UDP'], ['69', 'TFTP', 'UDP']],
+      [['80', 'HTTP', 'TCP'], ['443', 'HTTPS', 'TCP'], ['110 · 143', 'POP3 · IMAP', 'TCP'], ['161', 'SNMP', 'UDP']]];
+    rows.forEach((col, ci) => col.forEach(([port, name, proto], i) => {
+      const x = 120 + ci * 470, y = 120 + i * 92, g = appear(p, m('t' + (ci + 1), i * .35), .4);
+      rect(g, x, y, 430, 74, C_PORT, { fill: mix(COL.board, C_PORT, .06), sw: 2 });
+      mono(g, port, x + 24, y + 47, { size: 28, anchor: 'start', fill: C_PORT, weight: 700 });
+      lbl(g, name, x + 200, y + 47, { size: 26, anchor: 'start' });
+      lbl(g, proto, x + 410, y + 47, { size: 18, anchor: 'end', fill: proto.startsWith('UDP') ? C_UDP : C_TCP });
+    }));
+    const n = appear(p, m('netstat'), .5);
+    rect(n, 120, 520, 1360, 170, COL.dim, { fill: mix(COL.board, '#000', .35) });
+    ['C:\\> netstat', 'Proto  Local Address          Foreign Address        State',
+     'TCP    192.168.1.124:3158     207.138.126.152:http   ESTABLISHED'].forEach((s, i) =>
+      mono(n, s, 150, 565 + i * 44, { size: 22, anchor: 'start', fill: i ? COL.chalk : C_PORT }));
+  }],
+
+  ['q2', 'Your turn', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-https', prompt: ['Which port does HTTPS use?'],
+    build: choice([['443'], ['80'], ['8080'], ['22']], 0, 'HTTPS is TCP port 443.',
+      [null, '80 is plain HTTP.', '8080 is a common alternative web port, not the HTTPS well-known port.', '22 is SSH.']),
+  }, {
+    id: 'c-dns', prompt: ['A host sends a request to UDP port 53. Which service is it using?'],
+    build: choice([['DNS'], ['DHCP'], ['TFTP'], ['SMTP']], 0, 'DNS uses port 53.',
+      [null, 'DHCP uses 67 and 68.', 'TFTP uses 69.', 'SMTP uses TCP 25.']),
+  }, {
+    id: 'c-range', prompt: ['A client opens a connection from port 51234. Which range is that?'],
+    build: choice([['Dynamic (private)'], ['Well-known'], ['Registered'], ['Reserved for servers']], 0,
+      '49152 to 65535 are dynamic ports, picked by clients.',
+      [null, 'Well-known ports are 0 to 1023.', 'Registered ports are 1024 to 49151.', 'No: clients choose dynamic ports.']),
+  }], done) }],
+
+  ['handshake', 'Three-way handshake', (m) => {
+    const p = panel(0);
+    const CX = 380, SX = 1220;
+    device(p, 'pc', CX, 120, 'client', { t0: .1 });
+    device(p, 'server', SX, 120, 'server', { t0: .2 });
+    [CX, SX].forEach(x => draw(path(p, `M${x} 170L${x} 700`, { stroke: COL.faint, 'stroke-width': 3, fill: 'none' }, { d: 0 }), .3, .6));
+    const arrow = (y, dir, text, c, t0) => {
+      const [a, b] = dir > 0 ? [CX, SX] : [SX, CX];
+      pointer(p, a, y, b, y + 40, c, t0, { dur: .7 });
+      show(mono(p, text, 800, y + 6, { size: 26, fill: c, weight: 700, o: 0 }), t0 + .2);
+    };
+    arrow(200, 1, 'SYN', C_TCP, m('syn'));
+    arrow(270, -1, 'SYN, ACK', C_TCP, m('synack'));
+    arrow(340, 1, 'ACK', C_TCP, m('ack'));
+    show(lbl(p, 'session open · data flows', 800, 420, { size: 24, fill: COL.good, o: 0 }), m('ack', 1.2));
+    show(lbl(p, 'server is there, and listening on the port', 800, 455, { size: 20, fill: COL.dim, o: 0 }), m('why'));
+    arrow(500, 1, 'FIN', C_UDP, m('fin', 1));
+    arrow(550, -1, 'ACK', C_UDP, m('fin2'));
+    arrow(600, -1, 'FIN', C_UDP, m('fin3'));
+    arrow(650, 1, 'ACK', C_UDP, m('fin4'));
+  }],
+
+  ['q3', 'Your turn', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-step2', prompt: ['In the three-way handshake, what does the server send?'],
+    build: choice([['SYN and ACK'], ['ACK only'], ['FIN'], ['RST']], 0,
+      'The server acknowledges the client’s SYN and sends its own SYN.',
+      [null, 'ACK alone is the client’s third step.', 'FIN closes a session.', 'RST resets a connection after an error.']),
+  }, {
+    id: 'c-close', prompt: ['How many segments close a TCP session normally?'],
+    build: choice([['Four'], ['Three'], ['Two'], ['One']], 0, 'FIN, ACK, FIN, ACK: each side closes its own direction.',
+      [null, 'Three is the handshake that opens it.', 'Each direction needs a FIN and an ACK.', 'One segment cannot close both directions.']),
+  }], done) }],
+
+  ['reliable', 'Reliable, ordered delivery', (m) => {
+    const p = panel(0);
+    const SX = 200, RX = 1400, Y = 360;
+    show(lbl(p, 'sender', SX, 120, { size: 24, fill: COL.dim, o: 0 }), .1); show(lbl(p, 'receiver', RX, 120, { size: 24, fill: COL.dim, o: 0 }), .1);
+    wire(p, SX + 60, Y, RX - 160, Y, .2);
+    const S = [1, 2, 3, 4].map(n => seg(p, n, SX, 150 + n * 70, C_TCP, m('seq', n * .2)));
+    const slotX = n => RX - 240 + n * 80;
+    [1, 2, 3, 4].forEach(n => { const g = appear(p, m('order'), .3); rect(g, slotX(n) - 35, 520, 70, 46, COL.faint, { fill: 'none', rx: 6, sw: 2 }); });
+    const go = (n, t, lose) => {
+      const g = seg(p, n, SX + 60, Y, C_TCP, t);
+      if (lose) { tw(g, { x: 800 }, t, 1, io); hide(g, t + 1.1, .3); return; }
+      tw(g, { x: RX - 160 }, t, 1.2, io); tw(g, { x: slotX(n), y: 543 }, t + 1.3, .6, io);
+    };
+    go(2, m('order'), false); go(1, m('order', .5), false); go(4, m('order', 1.2), false); go(3, m('order', .9), true);
+    cross(p, 800, Y, m('order', 2));
+    show(lbl(p, 'put back in order', slotX(2.5), 610, { size: 20, fill: COL.dim, o: 0 }), m('order', 2.2));
+    pointer(p, RX - 160, Y + 60, SX + 60, Y + 60, COL.good, m('ack'), { dur: 1 });
+    show(mono(p, 'ACK: next byte expected = 3', 800, Y + 95, { size: 24, fill: COL.good, weight: 700, o: 0 }), m('ack', .5));
+    const gap = appear(p, m('lost'), .3); rect(gap, slotX(3) - 35, 520, 70, 46, COL.bad, { fill: mix(COL.board, COL.bad, .2), rx: 6, sw: 2 });
+    show(lbl(p, 'never acknowledged', slotX(3), 500, { size: 18, fill: COL.bad, o: 0 }), m('lost'));
+    show(lbl(p, 'timeout → resend', 800, Y - 40, { size: 22, fill: C_UDP, o: 0 }), m('resend'));
+    go(3, m('resend', .5), false);
+    show(lbl(p, 'SACK: “I already have 4”', 800, 690, { size: 24, fill: C_HOST, o: 0 }), m('sack', .3));
+  }],
+
+  ['flow', 'Flow control', (m) => {
+    const p = panel(0);
+    const x0 = 160, BW = 110;
+    for (let i = 0; i < 12; i++) seg(p, i + 1, x0 + i * BW + BW / 2, 200, C_TCP, .2 + i * .04, { w: 90 });
+    const win = mk('rect', { x: x0 - 6, y: 160, width: BW * 4 + 12, height: 80, rx: 10, fill: 'none', stroke: C_HOST, 'stroke-width': 4 }, p);
+    put(win, { o: 0 }); show(win, m('win'), .4);
+    show(lbl(p, 'window: send this much, then wait for an ACK', 800, 290, { size: 24, fill: C_HOST, o: 0 }), m('win', .5));
+    tw(win, { a_width: BW * 2 + 12 }, m('slow'), .6); show(lbl(p, 'busy receiver: smaller window', 480, 130, { size: 20, fill: COL.dim, o: 0 }), m('slow'));
+    tw(win, { a_width: BW * 7 + 12 }, m('slow', 2.4), .8);
+    show(lbl(p, 'maximum segment size (MSS)', 800, 380, { size: 26, fill: COL.task, o: 0 }), m('mss'));
+    box(p, 160, 420, 160, 80, C_TCP, 'IP 20', m('calc'), { size: 24, mono: true });
+    box(p, 320, 420, 160, 80, C_PORT, 'TCP 20', m('calc', .6), { size: 24, mono: true });
+    box(p, 480, 420, 960, 80, COL.task, 'data · 1460 bytes = MSS', m('calc', 1.6), { size: 26 });
+    show(mono(p, 'Ethernet MTU 1500 − 20 − 20 = 1460', 800, 550, { size: 28, fill: COL.task, weight: 700, o: 0 }), m('calc', 3));
+    device(p, 'router', 800, 640, '', { t0: m('cong') });
+    cross(p, 900, 640, m('cong', .6), 16);
+    show(lbl(p, 'congestion → TCP slows down', 1180, 648, { size: 22, fill: COL.bad, o: 0 }), m('cong', .8));
+  }],
+
+  ['udp', 'UDP communication', (m) => {
+    const p = panel(0);
+    ['session', 'acknowledgments', 'window'].forEach((s, i) => {
+      show(lbl(p, s, 240 + i * 300, 150, { size: 30, fill: COL.dim, o: 0 }), .2 + i * .2);
+      cross(p, 240 + i * 300, 140, m('no', i * .3), 40);
+    });
+    box(p, 1080, 105, 380, 80, C_UDP, 'header: 8 bytes', m('no', 1.2), { size: 28 });
+    const order = [2, 1, 3];
+    order.forEach((n, i) => {
+      const g = seg(p, n, 200, 330, C_UDP, m('order', i * .5));
+      tw(g, { x: 900 + i * 90 }, m('order', i * .5), 1.2, io);
+    });
+    show(lbl(p, '→ application gets 2, 1, 3 (as they arrived)', 1150, 400, { size: 22, fill: COL.dim, o: 0 }), m('order', 2));
+    box(p, 140, 480, 420, 110, C_UDP, 'live voice and video', m('apps'), { size: 26, sub: 'VoIP, streaming' });
+    box(p, 590, 480, 420, 110, C_UDP, 'request and reply', m('apps2'), { size: 26, sub: 'DNS, DHCP' });
+    box(p, 1040, 480, 420, 110, C_UDP, 'own reliability', m('apps3'), { size: 26, sub: 'TFTP, SNMP' });
+  }],
+
+  ['wrap', 'Summary', (m) => {
+    summary(panel(0), [['Transport layer: app to app, using ports and sockets.', 'w1', C_PORT],
+      ['TCP: handshake, sequence numbers, ACKs, resending, flow control.', 'w2', C_TCP],
+      ['UDP: connectionless, 8-byte header, best effort.', 'w3', C_UDP],
+      ['Well-known ports: 0 to 1023.', 'w4', COL.task]], m);
+  }],
+
+  ['final1', 'Lesson practice', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-role', prompt: ['What does the transport layer provide?'],
+    build: choice([['Communication between applications on different hosts'], ['Routing packets between networks'], ['Physical transmission of bits'], ['Assigning IP addresses']], 0,
+      'It links applications end to end, using port numbers.',
+      [null, 'Routing is the network layer (IP).', 'That is the physical layer.', 'That is DHCP or manual configuration.']),
+  }, {
+    id: 'p-flag', prompt: ['Which flag starts a TCP session?'],
+    build: choice([['SYN'], ['FIN'], ['RST'], ['PSH']], 0, 'SYN synchronizes sequence numbers to open a session.',
+      [null, 'FIN closes a session.', 'RST resets after an error or timeout.', 'PSH asks to push data to the application.']),
+  }, {
+    id: 'p-mss', prompt: ['On Ethernet with IPv4, what is the usual TCP maximum segment size?'],
+    build: choice([['1460 bytes'], ['1500 bytes'], ['1480 bytes'], ['65535 bytes']], 0, '1500 − 20 (IP) − 20 (TCP) = 1460.',
+      [null, '1500 is the whole Ethernet MTU.', 'That subtracts only the IP header.', 'That is the largest port number.']),
+  }, {
+    id: 'p-udph', prompt: ['How big is the UDP header?'],
+    build: choice([['8 bytes'], ['20 bytes'], ['4 bytes'], ['16 bytes']], 0, 'Four 16-bit fields: 8 bytes.',
+      [null, '20 bytes is the minimum TCP header.', 'Four fields of 2 bytes each make 8.', 'Four fields of 2 bytes each make 8.']),
+  }, {
+    id: 'p-socket', prompt: ['What is a socket?'],
+    build: choice([['An IP address together with a port number'], ['A cable connector'], ['A TCP flag'], ['A range of port numbers']], 0,
+      'For example 192.168.1.5:49152.',
+      [null, 'Not here: in networking, a socket is an address plus a port.', 'Flags are SYN, ACK, FIN and so on.', 'Ranges are well-known, registered and dynamic.']),
+  }], done, 'Lesson practice') }],
+
+  ['finish', 'Finished', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>
