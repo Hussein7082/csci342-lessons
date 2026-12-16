@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Casts and Address Types — CSCI342 Computer Networks</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render"><!-- hold the first frame until the player exists, so the page transition can run -->
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../brand.js"></script>
+<script src="../net.js"></script>
+<script src="audio/en/timings.js"></script>
+<script>
+'use strict';
+const CHAPTER = { number: 12, label: '11.2', title: 'Unicast, broadcast, multicast and address types', minutes: 8, language: 'en', next: '../ch13/' };
+// Play the narration straight from its <audio> elements, not through Web Audio: opened from disk (file://) or inside a
+// sandboxed frame, Web Audio turns a clip from another origin into silence. This lesson has no music or effects.
+window.AudioContext = undefined;
+
+function moduleChips(p, cur, t0) {
+  [['11.1', 'address structure'], ['11.2', 'casts & address types'], ['11.3', 'subnetting'], ['11.4', 'VLSM & design']].forEach(([n, s], i) => {
+    const on = n === cur, c = on ? COL.task : COL.dim, g = appear(p, t0 + i * .1, .5);
+    rect(g, 110 + i * 350, 500, 330, 110, c, { fill: mix(COL.board, c, on ? .18 : .05) });
+    mono(g, n, 135 + i * 350, 548, { size: 30, fill: c, anchor: 'start', weight: 700 });
+    lbl(g, s, 135 + i * 350, 588, { size: 22, anchor: 'start', fill: on ? COL.chalk : COL.dim });
+  });
+}
+// One LAN: a switch with the sender (A), a printer and two more PCs. Positions are returned for packets.
+const SWP = [800, 420], A = [330, 220], PR = [1270, 220], B = [330, 610], C = [1270, 610];
+function lan(p, t0, title, tc) {
+  show(lbl(p, title, 800, 120, { size: 34, fill: tc, o: 0 }), t0);
+  [A, PR, B, C].forEach(([x, y], i) => wire(p, x + (x < 800 ? 50 : -50), y + (y < 420 ? 20 : -20), SWP[0] + (x < 800 ? -50 : 50), SWP[1] + (y < 420 ? -10 : 10), t0 + .2 + i * .05));
+  device(p, 'switch', ...SWP, 'switch', { t0 });
+  device(p, 'pc', ...A, '172.16.4.1', { t0, c: COL.task });
+  device(p, 'printer', ...PR, '172.16.4.253', { t0 });
+  device(p, 'pc', ...B, '172.16.4.2', { t0 });
+  device(p, 'pc', ...C, '172.16.4.3', { t0 });
+}
+const via = (to) => [[A[0] + 40, A[1] + 30], [SWP[0] - 30, SWP[1]], [to[0] + (to[0] < 800 ? 40 : -40), to[1] + (to[1] < 420 ? 30 : -30)]];
+
+const BEATS = [
+  ['intro', 'Casts and address types', (m) => {
+    const p = panel(0);
+    titleCard(p, 'CSCI342 · Module 11 · IPv4 Addressing', 'Unicast, Broadcast, Multicast');
+    show(lbl(p, '… and the types of IPv4 addresses', 800, 430, { size: 32, fill: COL.dim, weight: 500, o: 0 }), m('types'));
+    moduleChips(p, '11.2', m('casts'));
+  }],
+
+  ['unicast', 'Unicast', (m) => {
+    const p = panel(0);
+    lan(p, .2, 'Unicast: one to one', C_HOST);
+    packet(p, via(PR), m('send', 1), { c: C_HOST, dur: .8, keep: true });
+    const ring = mk('circle', { cx: PR[0], cy: PR[1] - 6, r: 56, fill: 'none', stroke: C_HOST, 'stroke-width': 4 }, p);
+    put(ring, { o: 0 }); show(ring, m('only'), .3); pulse(ring, m('only'), 1.1);
+    show(lbl(p, 'most traffic is unicast', 800, 740, { size: 26, fill: COL.dim, weight: 500, o: 0 }), m('most'));
+  }],
+
+  ['broadcast', 'Broadcast', (m) => {
+    const p = panel(0);
+    lan(p, .2, 'Broadcast: one to all', C_BC);
+    packet(p, [via(PR)[0], via(PR)[1]], m('send', .4), { c: C_BC, dur: .9 });
+    [PR, B, C].forEach((to, i) => packet(p, via(to).slice(1), m('all', .1), { c: C_BC, dur: .8, keep: true }));
+    show(mono(p, 'to 255.255.255.255', 800, 300, { size: 30, fill: C_BC, weight: 700, o: 0 }), m('addr'));
+    show(lbl(p, 'all host bits = 1', 800, 340, { size: 22, fill: COL.dim, weight: 500, o: 0 }), m('addr', .5));
+    show(lbl(p, 'used by ARP and DHCP to find devices', 800, 740, { size: 26, fill: COL.dim, weight: 500, o: 0 }), m('use'));
+  }],
+
+  ['multicast', 'Multicast', (m) => {
+    const p = panel(0);
+    lan(p, .2, 'Multicast: one to a group', C_MC);
+    show(mono(p, 'to 224.10.10.5', 800, 300, { size: 30, fill: C_MC, weight: 700, o: 0 }), m('send', .5));
+    packet(p, [via(B)[0], via(B)[1]], m('send', 1), { c: C_MC, dur: .9 });
+    [B, C].forEach(to => packet(p, via(to).slice(1), m('send', 1.9), { c: C_MC, dur: .8, keep: true }));
+    [B, C].forEach(([x, y]) => { const r = mk('circle', { cx: x, cy: y - 6, r: 56, fill: 'none', stroke: C_MC, 'stroke-width': 4, 'stroke-dasharray': '10 8' }, p); put(r, { o: 0 }); show(r, m('group'), .4); });
+    show(lbl(p, 'group members', 800, 700, { size: 26, fill: C_MC, o: 0 }), m('group', .3));
+    const x = lbl(p, 'not in the group: ignores it', PR[0], PR[1] - 85, { size: 22, fill: COL.dim, weight: 500, o: 0 }); show(x, m('skip'));
+    show(mono(p, '224.0.0.0 – 239.255.255.255', 800, 760, { size: 28, fill: C_MC, weight: 700, o: 0 }), m('range'));
+  }],
+
+  ['q1', 'Your turn', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-cast', prompt: ['Unicast, broadcast or multicast?'],
+    build: grid([
+      { parts: ['A PC downloads a web page from one server'], ans: ['u'], why: 'One sender, one receiver: unicast.' },
+      { parts: ['A new host sends a DHCP discover to find any DHCP server'], ans: ['b'], why: 'It does not know the server, so it asks every host: broadcast.' },
+      { parts: ['A video stream to 224.5.5.5 reaches only subscribed hosts'], ans: ['m'], why: '224.x.x.x is a group address: multicast.' },
+      { parts: ['An ARP request: “who has 172.16.4.253?”'], ans: ['b'], why: 'ARP asks every host on the network: broadcast.' },
+    ], [['u', 'Unicast', C_HOST, '1'], ['b', 'Broadcast', C_BC, '2'], ['m', 'Multicast', C_MC, '3']], { multi: false, text: true }),
+  }], done) }],
+
+  ['private', 'Public and private', (m) => {
+    const p = panel(0);
+    const card = (x, title, what, c, mark) => {
+      const g = appear(p, m(mark), .5);
+      rect(g, x, 110, 600, 150, c, { fill: mix(COL.board, c, .1) });
+      lbl(g, title, x + 30, 165, { size: 34, anchor: 'start', fill: c });
+      lbl(g, what, x + 30, 215, { size: 24, anchor: 'start', weight: 500 });
+    };
+    card(150, 'Public', 'unique on the internet, routed by ISPs', C_NET, 'public');
+    card(850, 'Private', 'not routed on the internet; reusable inside', C_HOST, 'private');
+    const h = appear(p, m('rfc'), .4);
+    lbl(h, 'RFC 1918 private blocks', 800, 330, { size: 28, fill: C_HOST });
+    lbl(h, 'block', 400, 380, { size: 22, fill: COL.dim }); lbl(h, 'range', 1000, 380, { size: 22, fill: COL.dim });
+    [['10.0.0.0 /8', '10.0.0.0 – 10.255.255.255', 'b10'], ['172.16.0.0 /12', '172.16.0.0 – 172.31.255.255', 'b172'], ['192.168.0.0 /16', '192.168.0.0 – 192.168.255.255', 'b192']].forEach(([a, r, mark], i) => {
+      const y = 445 + i * 80, g = appear(p, m(mark), .4);
+      rect(g, 200, y - 46, 1200, 68, C_HOST, { fill: mix(COL.board, C_HOST, .06), sw: 2 });
+      mono(g, a, 400, y, { size: 32, weight: 700, fill: C_HOST });
+      mono(g, r, 1000, y, { size: 30 });
+    });
+  }],
+
+  ['nat', 'NAT', (m) => {
+    const p = panel(0);
+    const pc = [260, 420], rt = [800, 420], cl = [1330, 420];
+    wire(p, pc[0] + 40, pc[1], rt[0] - 50, rt[1], .3); wire(p, rt[0] + 50, rt[1], cl[0] - 90, cl[1], .3);
+    device(p, 'pc', ...pc, '192.168.1.10', { t0: .2, sub: 'private' });
+    device(p, 'cloud', ...cl, 'Internet', { t0: .2 });
+    device(p, 'router', ...rt, 'edge router', { t0: m('edge'), c: COL.task, sub: 'runs NAT' });
+    show(lbl(p, 'inside (private)', 430, 200, { size: 26, fill: C_HOST, o: 0 }), m('edge', .5));
+    show(lbl(p, 'outside (public)', 1120, 200, { size: 26, fill: C_NET, o: 0 }), m('edge', .5));
+    draw(path(p, 'M800 160V320', { stroke: COL.faint, 'stroke-width': 3, 'stroke-dasharray': '8 8', fill: 'none' }, { d: 0 }), m('edge', .5), .5);
+    const pk = G(p, { x: pc[0] + 60, y: pc[1] - 90, o: 0 });
+    rect(pk, -120, -30, 240, 52, C_HOST, { fill: mix(COL.board, C_HOST, .2) });
+    const s1 = mono(pk, 'from 192.168.1.10', 0, 4, { size: 22, weight: 700, fill: C_HOST });
+    const s2 = mono(pk, 'from 203.0.113.5', 0, 4, { size: 22, weight: 700, fill: C_NET, o: 0 });
+    show(pk, m('out'), .3);
+    tw(pk, { x: rt[0] }, m('out', .4), 1.5, io);
+    hide(s1, m('swap'), .2); show(s2, m('swap', .1), .3);
+    tw(pk.firstChild, { c_stroke: C_NET, c_fill: mix(COL.board, C_NET, .2) }, m('swap'), .3);
+    tw(pk, { x: cl[0] - 40 }, m('swap', .6), 1.2, io); hide(pk, m('back', -.2), .3);
+    show(lbl(p, 'public address of the router', 800, 560, { size: 22, fill: C_NET, weight: 500, o: 0 }), m('swap', .3));
+    packet(p, [[cl[0] - 90, cl[1] + 40], [rt[0] + 40, rt[1] + 40], [pc[0] + 50, pc[1] + 40]], m('back', .3), { c: C_NET, dur: 1.1 });
+    show(lbl(p, 'replies are translated back to the inside host', 800, 660, { size: 26, fill: COL.dim, weight: 500, o: 0 }), m('back', 1));
+  }],
+
+  ['special', 'Special addresses', (m) => {
+    const p = panel(0);
+    const L = appear(p, m('loop'), .5);
+    rect(L, 120, 130, 640, 520, C_MC, { fill: mix(COL.board, C_MC, .06) });
+    lbl(L, 'Loopback', 160, 190, { size: 36, anchor: 'start', fill: C_MC });
+    mono(L, '127.0.0.0 /8', 160, 250, { size: 32, anchor: 'start', weight: 700 });
+    lbl(L, 'usually 127.0.0.1', 160, 295, { size: 26, anchor: 'start', fill: COL.dim, weight: 500 });
+    device(p, 'pc', 440, 430, '', { t0: m('loop', .3), c: C_MC });
+    draw(path(p, 'M480 400C600 340 600 520 480 460', { stroke: C_MC, 'stroke-width': 4, fill: 'none' }, { d: 0 }), m('loopuse'), .6);
+    show(lbl(p, 'never leaves the host: tests TCP/IP', 440, 600, { size: 24, fill: C_MC, o: 0 }), m('loopuse', .4));
+    const R = appear(p, m('link'), .5);
+    rect(R, 840, 130, 640, 520, C_BC, { fill: mix(COL.board, C_BC, .06) });
+    lbl(R, 'Link-local', 880, 190, { size: 36, anchor: 'start', fill: C_BC });
+    mono(R, '169.254.0.0 /16', 880, 250, { size: 32, anchor: 'start', weight: 700 });
+    lbl(R, 'also called APIPA', 880, 295, { size: 26, anchor: 'start', fill: COL.dim, weight: 500 });
+    device(p, 'pc', 1060, 440, '169.254.37.12', { t0: m('apipa'), c: C_BC });
+    device(p, 'server', 1340, 430, 'DHCP?', { t0: m('apipa'), c: COL.faint });
+    show(lbl(p, '✗', 1340, 365, { size: 40, fill: COL.bad, o: 0 }), m('apipa', .8));
+    show(lbl(p, 'no DHCP answer: the host assigns itself one', 1160, 600, { size: 24, fill: C_BC, o: 0 }), m('apipa', 1.2));
+  }],
+
+  ['classful', 'Legacy classful addressing', (m) => {
+    const p = panel(0);
+    show(lbl(p, 'Classes (RFC 790, 1981): decided by the first octet', 800, 120, { size: 30, o: 0 }), m('classes'));
+    const h = appear(p, m('a', -.4), .4);
+    [['class', 200], ['first octet', 520], ['network', 860], ['use', 1180]].forEach(([s, x]) => lbl(h, s, x, 180, { size: 22, fill: COL.dim }));
+    [['A', '0 – 127', '/8', 'large networks', 'a'], ['B', '128 – 191', '/16', 'medium networks', 'b'], ['C', '192 – 223', '/24', 'small networks', 'c'],
+     ['D', '224 – 239', '—', 'multicast', 'de'], ['E', '240 – 255', '—', 'reserved', 'de']].forEach(([k, r, pf, u, mark], i) => {
+      const y = 235 + i * 62, g = appear(p, m(mark, i === 4 ? .6 : 0), .4);
+      mono(g, k, 200, y, { size: 34, weight: 700, fill: C_NET });
+      mono(g, r, 520, y, { size: 30 });
+      mono(g, pf, 860, y, { size: 30, fill: COL.task });
+      lbl(g, u, 1180, y, { size: 26, weight: 500 });
+    });
+    const w = appear(p, m('waste'), .5);
+    lbl(w, 'needs ~1,000 hosts', 160, 600, { size: 24, anchor: 'start', fill: COL.dim });
+    rect(w, 450, 578, 1000 * 1000 / 65534 + 2, 30, C_HOST, { fill: C_HOST, rx: 4, sw: 0 });
+    lbl(w, 'class B gives 65,534', 160, 660, { size: 24, anchor: 'start', fill: COL.dim });
+    rect(w, 450, 638, 1000, 30, C_BC, { fill: mix(COL.board, C_BC, .35), rx: 4, sw: 0 });
+    show(lbl(p, 'today: classless, any prefix length', 800, 740, { size: 30, fill: COL.task, o: 0 }), m('classless'));
+  }],
+
+  ['q2', 'Your turn', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-types', prompt: ['Sort each address.'],
+    build: grid([
+      { parts: ['10.5.3.2'], ans: ['pr'], why: 'Inside 10.0.0.0 /8: private.' },
+      { parts: ['172.32.1.1'], ans: ['pu'], why: 'The private block is 172.16 – 172.31; 172.32 is outside it: public.' },
+      { parts: ['192.168.0.5'], ans: ['pr'], why: 'Inside 192.168.0.0 /16: private.' },
+      { parts: ['127.0.0.1'], ans: ['lo'], why: '127.x.x.x is loopback.' },
+      { parts: ['169.254.10.7'], ans: ['ll'], why: '169.254.x.x is link-local (APIPA).' },
+      { parts: ['8.8.8.8'], ans: ['pu'], why: 'Not in any private or special block: public.' },
+    ], [['pr', 'Private', C_HOST, '1'], ['pu', 'Public', C_NET, '2'], ['lo', 'Loopback', C_MC, '3'], ['ll', 'Link-local', C_BC, '4']], { multi: false, text: true }),
+  }], done) }],
+
+  ['wrap', 'Summary', (m) => {
+    summary(panel(0), [['Unicast: one host · broadcast: all · multicast: a group.', 'w1', C_HOST],
+      ['Private (RFC 1918) is not routed on the internet.', 'w2', C_NET],
+      ['NAT on the edge router swaps private for public.', 'w3', COL.task],
+      ['Loopback 127.0.0.1 · link-local 169.254.x.x.', 'w4', C_MC]], m);
+  }],
+
+  ['final1', 'Lesson practice', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-mc', prompt: ['Which address is a multicast address?'],
+    build: choice([['224.10.10.5'], ['255.255.255.255'], ['192.168.1.255'], ['172.16.4.1']], 0,
+      'Multicast addresses run from 224.0.0.0 to 239.255.255.255.',
+      [null, 'That is the limited broadcast address.', 'In a /24, .255 is the broadcast address.', 'That is an ordinary unicast host address.']),
+  }, {
+    id: 'p-priv', prompt: ['Which address is private?'],
+    build: choice([['172.31.0.1'], ['172.32.0.1'], ['11.0.0.1'], ['192.169.1.1']], 0,
+      '172.16.0.0 /12 covers 172.16 to 172.31.',
+      [null, '172.32 is just outside the 172.16 – 172.31 block.', 'Only 10.x.x.x is private, not 11.x.x.x.', 'Only 192.168.x.x is private, not 192.169.']),
+  }, {
+    id: 'p-nat', prompt: ['Where does NAT usually run?'],
+    build: choice([['On the edge router to the internet'], ['On each switch'], ['On every PC'], ['On the DHCP server']], 0,
+      'The edge router sits between the private inside and the public internet, so it translates there.',
+      [null, 'Switches forward frames inside the network; they do not translate addresses.', 'Hosts keep their private addresses; the router translates.', 'DHCP hands out addresses; it does not translate them.']),
+  }, {
+    id: 'p-apipa', prompt: ['A Windows PC shows the address 169.254.33.7. What most likely happened?'],
+    build: choice([['It could not reach a DHCP server'], ['It is testing TCP/IP with loopback'], ['NAT gave it a public address'], ['It joined a multicast group']], 0,
+      '169.254.x.x is self-assigned when no DHCP server answers.',
+      [null, 'Loopback addresses start with 127.', 'NAT changes addresses on the router, not on the PC, and 169.254 is not public.', 'Multicast addresses start with 224 – 239.']),
+  }, {
+    id: 'p-class', prompt: ['Under the old classful rules, 150.10.0.0 was which class?'],
+    build: choice([['Class B'], ['Class A'], ['Class C'], ['Class D']], 0,
+      'A first octet of 128 – 191 is class B.',
+      [null, 'Class A is 0 – 127.', 'Class C is 192 – 223.', 'Class D (multicast) is 224 – 239.']),
+  }], done, 'Lesson practice') }],
+
+  ['finish', 'Finished', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>

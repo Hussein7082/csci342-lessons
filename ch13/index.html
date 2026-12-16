@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Segmentation and Subnetting — CSCI342 Computer Networks</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render"><!-- hold the first frame until the player exists, so the page transition can run -->
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../brand.js"></script>
+<script src="../net.js"></script>
+<script src="audio/en/timings.js"></script>
+<script>
+'use strict';
+const CHAPTER = { number: 13, label: '11.3', title: 'Segmentation and subnetting', minutes: 8, language: 'en', next: '../ch14/' };
+// Play the narration straight from its <audio> elements, not through Web Audio: opened from disk (file://) or inside a
+// sandboxed frame, Web Audio turns a clip from another origin into silence. This lesson has no music or effects.
+window.AudioContext = undefined;
+const C_BOR = C_MC;   // borrowed bits
+
+function moduleChips(p, cur, t0) {
+  [['11.1', 'address structure'], ['11.2', 'casts & address types'], ['11.3', 'subnetting'], ['11.4', 'VLSM & design']].forEach(([n, s], i) => {
+    const on = n === cur, c = on ? COL.task : COL.dim, g = appear(p, t0 + i * .1, .5);
+    rect(g, 110 + i * 350, 500, 330, 110, c, { fill: mix(COL.board, c, on ? .18 : .05) });
+    mono(g, n, 135 + i * 350, 548, { size: 30, fill: c, anchor: 'start', weight: 700 });
+    lbl(g, s, 135 + i * 350, 588, { size: 22, anchor: 'start', fill: on ? COL.chalk : COL.dim });
+  });
+}
+// A grid of host dots inside a box; returns the dots.
+function hosts(p, x, y, cols, rows, gap, c, t0) {
+  const out = [];
+  for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
+    const d = mk('circle', { cx: x + k * gap, cy: y + r * gap, r: gap * .28, fill: c }, p);
+    put(d, { o: 0 }); show(d, t0 + (r * cols + k) * .01, .2); out.push(d);
+  }
+  return out;
+}
+// A 32-bit prefix bar: net bits blue, borrowed bits green, host bits yellow.
+function prefixBar(p, x, y, w, net, bor, t0, tBor) {
+  const cw = w / 32;
+  for (let i = 0; i < 32; i++) {
+    const kind = i < net ? 0 : i < net + bor ? 1 : 2;
+    const c0 = kind === 0 ? C_NET : C_HOST, r = rect(p, x + i * cw + 1, y, cw - 2, 50, c0, { fill: mix(COL.board, c0, .35), rx: 3, sw: 1, o: 0 });
+    show(r, t0 + i * .01, .2);
+    if (kind === 1) tw(r, { c_fill: mix(COL.board, C_BOR, .6), c_stroke: C_BOR }, tBor + (i - net) * .12, .3);
+  }
+}
+
+const BEATS = [
+  ['intro', 'Segmentation and subnetting', (m) => {
+    const p = panel(0);
+    titleCard(p, 'CSCI342 · Module 11 · IPv4 Addressing', 'Segmentation and Subnetting');
+    moduleChips(p, '11.3', m('seg'));
+  }],
+
+  ['domains', 'Broadcast domains', (m) => {
+    const p = panel(0);
+    const R = [800, 400], S1 = [480, 400], S2 = [1120, 400], P1 = [220, 240], P2 = [220, 560], P3 = [1380, 240], P4 = [1380, 560];
+    [[P1, S1], [P2, S1], [S1, R], [R, S2], [S2, P3], [S2, P4]].forEach(([a, b], i) => wire(p, a[0], a[1], b[0], b[1], .2 + i * .05));
+    device(p, 'pc', ...P1, '', { t0: .2 }); device(p, 'pc', ...P2, '', { t0: .2 }); device(p, 'pc', ...P3, '', { t0: .2 }); device(p, 'pc', ...P4, '', { t0: .2 });
+    device(p, 'switch', ...S1, 'switch', { t0: .2 }); device(p, 'switch', ...S2, 'switch', { t0: .2 });
+    device(p, 'router', ...R, 'router', { t0: .2, c: COL.task });
+    show(lbl(p, 'ARP · DHCP discover', 220, 140, { size: 24, fill: C_BC, o: 0 }), m('arp'));
+    packet(p, [P1, S1], m('switch'), { c: C_BC, dur: .8 });
+    packet(p, [S1, P2], m('switch', .8), { c: C_BC, dur: .8, keep: true });
+    packet(p, [S1, [R[0] - 50, R[1]]], m('switch', .8), { c: C_BC, dur: .8, keep: true });
+    show(lbl(p, 'out every port except the one it came in on', 430, 640, { size: 22, fill: COL.dim, weight: 500, o: 0 }), m('switch', 1.5));
+    show(lbl(p, '✗', 800, 330, { size: 54, fill: COL.bad, weight: 700, o: 0 }), m('router'));
+    show(lbl(p, 'routers do not forward broadcasts', 800, 115, { size: 24, fill: COL.bad, o: 0 }), m('router', .3));
+    const d1 = rect(p, 120, 150, 620, 520, C_BC, { fill: mix(COL.board, C_BC, .05), sw: 3, rx: 24, o: 0 });
+    const d2 = rect(p, 860, 150, 620, 520, C_NET, { fill: mix(COL.board, C_NET, .05), sw: 3, rx: 24, o: 0 });
+    p.insertBefore(d1, p.firstChild); p.insertBefore(d2, p.firstChild);
+    show(d1, m('domain'), .4); show(d2, m('domain', .4), .4);
+    show(lbl(p, 'broadcast domain 1', 430, 720, { size: 28, fill: C_BC, o: 0 }), m('domain'));
+    show(lbl(p, 'broadcast domain 2', 1170, 720, { size: 28, fill: C_NET, o: 0 }), m('domain', .4));
+  }],
+
+  ['large', 'Large broadcast domains', (m) => {
+    const p = panel(0);
+    const g = appear(p, .2, .5);
+    rect(g, 110, 160, 600, 460, C_BC, { fill: mix(COL.board, C_BC, .05), rx: 20 });
+    mono(g, '172.16.0.0 /16 · 400 hosts', 410, 140, { size: 26, fill: C_BC, weight: 700 });
+    const big = hosts(p, 160, 210, 18, 12, 30, COL.dim, .3);
+    [0, 1.2, 2.4].forEach(d => [17, 90, 140, 200].forEach((k, i) => pulse(big[(k + i * 7) % big.length], m('slow', d + i * .2), 2.2)));
+    show(lbl(p, 'every host handles every broadcast', 410, 680, { size: 24, fill: COL.bad, o: 0 }), m('slow', .4));
+    show(lbl(p, 'subnetting', 785, 380, { size: 22, fill: COL.task, o: 0 }), m('fix'));
+    show(lbl(p, '→', 785, 430, { size: 44, fill: COL.task, o: 0 }), m('fix'));
+    device(p, 'router', 1150, 200, '', { t0: m('split'), c: COL.task });
+    const box = (x, label, c, t0) => {
+      const b = appear(p, t0, .5);
+      rect(b, x, 300, 300, 320, c, { fill: mix(COL.board, c, .05), rx: 18 });
+      mono(b, label, x + 150, 660, { size: 24, weight: 700, fill: c });
+      lbl(b, '200 users', x + 150, 695, { size: 20, fill: COL.dim });
+      hosts(p, x + 30, 340, 9, 9, 30, COL.dim, t0 + .2);
+    };
+    wire(p, 1110, 220, 1010, 300, m('two')); wire(p, 1190, 220, 1310, 300, m('two'));
+    box(860, '172.16.0.0 /24', C_NET, m('two'));
+    box(1170, '172.16.1.0 /24', C_HOST, m('two', 1.5));
+    show(lbl(p, 'broadcasts stay in their own subnet', 1170, 760, { size: 24, fill: COL.task, o: 0 }), m('stay'));
+  }],
+
+  ['reasons', 'Why subnet?', (m) => {
+    const p = panel(0);
+    [['Less traffic, better performance', 'perf'], ['Security policies between subnets', 'sec'], ['Fewer devices hit by abnormal broadcasts', 'fewer']].forEach(([s, mark], i) => {
+      const g = G(p, { x: -16, y: 190 + i * 85, o: 0 });
+      mk('circle', { cx: 230, cy: -12, r: 26, fill: COL.task }, g);
+      T(g, '✓', { x: 230, y: -1, size: 28, fill: COL.board, weight: 700, anchor: 'middle' });
+      T(g, s, { x: 285, size: 34, weight: 600 });
+      tw(g, { o: 1, x: 0 }, m(mark), .5);
+    });
+    show(lbl(p, 'Subnet by …', 160, 470, { size: 28, fill: COL.dim, anchor: 'start', o: 0 }), m('by', -.2));
+    [['Location', 'floor 1 · floor 2 · branch', 'by', C_NET], ['Group or function', 'engineering · sales · HR', 'func', C_HOST], ['Device type', 'printers · servers · phones', 'type', C_MC]].forEach(([t, e, mark, c], i) => {
+      const g = appear(p, m(mark), .4);
+      rect(g, 150 + i * 440, 500, 410, 150, c, { fill: mix(COL.board, c, .1) });
+      lbl(g, t, 180 + i * 440, 560, { size: 32, anchor: 'start', fill: c });
+      lbl(g, e, 180 + i * 440, 610, { size: 22, anchor: 'start', fill: COL.dim, weight: 500 });
+    });
+    show(lbl(p, 'examples', 1460, 690, { size: 18, fill: COL.dim, anchor: 'end', weight: 500, o: 0 }), m('by'));
+  }],
+
+  ['q1', 'Your turn', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-dom', prompt: ['A router connects two switches, each with 20 PCs. How many broadcast domains are there?'],
+    build: choice([['2'], ['1'], ['3'], ['40']], 0,
+      'Each router interface is its own broadcast domain: one per switch side.',
+      [null, 'The router splits the network: broadcasts do not cross it.', 'The switches do not create domains; only the router interfaces do.', 'Hosts do not each get a domain; they share their switch’s domain.']),
+  }, {
+    id: 'c-stop', prompt: ['Which device stops broadcasts?'],
+    build: choice([['Router'], ['Switch'], ['PC'], ['Cable']], 0,
+      'Routers do not forward broadcasts.',
+      [null, 'A switch floods broadcasts out every other port.', 'A PC is an end device; it receives broadcasts.', 'A cable just carries whatever is sent.']),
+  }], done) }],
+
+  ['borrow', 'Borrowing host bits', (m) => {
+    const p = panel(0);
+    lbl(appear(p, .2), 'last octet of a /24', 800, 120, { size: 24, fill: COL.dim });
+    const cells = [...Array(8)].map((_, i) => {
+      const r = rect(p, 500 + i * 76, 140, 68, 68, C_HOST, { fill: mix(COL.board, C_HOST, .25), rx: 6 });
+      put(r, { o: 0 }); show(r, .3 + i * .05, .3);
+      return r;
+    });
+    tw(cells[0], { c_fill: mix(COL.board, C_BOR, .6), c_stroke: C_BOR }, m('borrow'), .4);
+    pointer(p, 534, 250, 534, 214, C_BOR, m('borrow', .3));
+    show(lbl(p, 'borrowed → network', 534, 280, { size: 22, fill: C_BOR, o: 0 }), m('borrow', .3));
+    show(mono(p, '/25 → 2 subnets', 1220, 190, { size: 30, weight: 700, fill: C_BOR, anchor: 'start', o: 0 }), m('one'));
+    show(mono(p, 'subnets = 2ⁿ', 400, 350, { size: 36, weight: 700, fill: C_BOR, o: 0 }), m('formula'));
+    show(lbl(p, 'n = borrowed bits', 400, 390, { size: 22, fill: COL.dim, o: 0 }), m('formula', .3));
+    show(mono(p, 'hosts = 2ʰ − 2', 1200, 350, { size: 36, weight: 700, fill: C_HOST, o: 0 }), m('hosts'));
+    show(lbl(p, 'h = host bits; −2 for network and broadcast', 1200, 390, { size: 22, fill: COL.dim, o: 0 }), m('hosts', .3));
+    const h = appear(p, m('table'), .4);
+    [['prefix', 300], ['borrowed', 560], ['subnets', 820], ['host bits', 1080], ['hosts', 1320]].forEach(([s, x]) => lbl(h, s, x, 460, { size: 22, fill: COL.dim }));
+    [['/25', 1, 2, 7, 126], ['/26', 2, 4, 6, 62], ['/27', 3, 8, 5, 30], ['/28', 4, 16, 4, 14], ['/29', 5, 32, 3, 6], ['/30', 6, 64, 2, 2]].forEach(([pf, n, s, hb, hs], i) => {
+      const y = 505 + i * 44, g = appear(p, i < 2 ? m('table', .3 + i * 1.5) : i < 5 ? m('table', 3 + i * .6) : m('end30'), .3);
+      mono(g, pf, 300, y, { size: 28, weight: 700, fill: COL.task });
+      mono(g, String(n), 560, y, { size: 28, fill: C_BOR }); mono(g, String(s), 820, y, { size: 28, fill: C_BOR, weight: 700 });
+      mono(g, String(hb), 1080, y, { size: 28, fill: C_HOST }); mono(g, String(hs), 1320, y, { size: 28, fill: C_HOST, weight: 700 });
+    });
+  }],
+
+  ['example', 'Four subnets of a /24', (m) => {
+    const p = panel(0);
+    show(mono(p, '192.168.1.0 /24 → 4 subnets', 800, 130, { size: 38, weight: 700, o: 0 }), .2);
+    show(mono(p, '4 = 2² → borrow 2 bits → /26', 800, 200, { size: 32, fill: C_BOR, weight: 700, o: 0 }), m('bits'));
+    const x0 = 200, W = 1200, y = 320, px = W / 256;
+    const bar = appear(p, .4, .5);
+    rect(bar, x0, y, W, 80, COL.chalk, { fill: mix(COL.board, COL.chalk, .05), rx: 6 });
+    mono(bar, '0', x0, y + 120, { size: 24, fill: COL.dim }); mono(bar, '255', x0 + W, y + 120, { size: 24, fill: COL.dim });
+    show(lbl(p, '64 addresses each', 800, 290, { size: 24, fill: COL.dim, o: 0 }), m('size'));
+    [[0, 's0', C_NET], [64, 's64', C_HOST], [128, 's128', C_MC], [192, 's192', C_BC]].forEach(([a, mark, c]) => {
+      const g = appear(p, m(mark), .3);
+      rect(g, x0 + a * px + 2, y + 4, 64 * px - 4, 72, c, { fill: mix(COL.board, c, .3), rx: 4, sw: 2 });
+      mono(g, '.' + a + ' /26', x0 + (a + 32) * px, y + 50, { size: 26, weight: 700, fill: c });
+    });
+    const d = appear(p, m('first'), .5);
+    rect(d, 200, 470, 1200, 230, C_NET, { fill: mix(COL.board, C_NET, .06) });
+    lbl(d, 'first subnet: 192.168.1.0 /26', 230, 520, { size: 28, anchor: 'start', fill: C_NET });
+    [['network', '192.168.1.0', 0], ['hosts', '.1 – .62', 1.5], ['broadcast', '192.168.1.63', 3.5]].forEach(([n, v, dt], i) => {
+      const e = G(d, { o: 0 }); show(e, m('first', dt), .3);
+      lbl(e, n, 230 + i * 400, 590, { size: 22, anchor: 'start', fill: COL.dim });
+      mono(e, v, 230 + i * 400, 640, { size: 30, anchor: 'start', weight: 700 });
+    });
+  }],
+
+  ['q2', 'Your turn', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-27', prompt: ['How many usable host addresses does a /27 subnet have?'],
+    build: choice([['30'], ['32'], ['27'], ['8']], 0, '5 host bits: 2⁵ − 2 = 30.',
+      [null, '32 counts the network and broadcast addresses too.', '27 is the prefix length, not the host count.', '8 is the number of /27 subnets in a /24.']),
+  }, {
+    id: 'c-28', prompt: ['How many /28 subnets fit in one /24?'],
+    build: choice([['16'], ['14'], ['28'], ['4']], 0, '4 borrowed bits: 2⁴ = 16 subnets.',
+      [null, '14 is the hosts per /28 subnet.', '28 is the prefix length.', '4 is the number of borrowed bits, not subnets.']),
+  }], done) }],
+
+  ['plan', 'Planning subnets', (m) => {
+    const p = panel(0);
+    [['largest subnet: how many hosts?', 'hosts', C_HOST, 200], ['how many subnets?', 'nets', C_BOR, 850]].forEach(([s, mark, c, x]) => {
+      const g = appear(p, m(mark), .4);
+      rect(g, x, 110, 560, 80, c, { fill: mix(COL.board, c, .1) });
+      lbl(g, s, x + 280, 162, { size: 28, fill: c });
+    });
+    const e = appear(p, m('ex'), .4);
+    mono(e, 'HQ: 172.16.0.0 /22 → 10 host bits', 800, 270, { size: 32, weight: 700 });
+    show(lbl(p, 'need 10 subnets · largest needs 40 addresses', 800, 320, { size: 28, fill: COL.task, o: 0 }), m('need'));
+    prefixBar(p, 200, 380, 1200, 22, 4, m('ex', 1), m('pick'));
+    show(lbl(p, '22 network', 200 + 22 * 37.5 / 2, 470, { size: 22, fill: C_NET, o: 0 }), m('ex', 1.5));
+    show(lbl(p, '4 borrowed', 200 + 24 * 37.5, 470, { size: 22, fill: C_BOR, o: 0 }), m('pick', .3));
+    show(lbl(p, '6 host', 200 + 29 * 37.5, 470, { size: 22, fill: C_HOST, o: 0 }), m('pick', .3));
+    show(mono(p, '→ /26', 1330, 530, { size: 40, weight: 700, fill: COL.task, o: 0 }), m('pick', .5));
+    show(mono(p, '2⁴ = 16 subnets ≥ 10  ✓', 800, 560, { size: 34, weight: 700, fill: C_BOR, o: 0 }), m('check1'));
+    show(mono(p, '2⁶ − 2 = 62 hosts ≥ 40  ✓', 800, 630, { size: 34, weight: 700, fill: C_HOST, o: 0 }), m('check2'));
+  }],
+
+  ['public', 'Private and public space', (m) => {
+    const p = panel(0);
+    const L = appear(p, m('intranet'), .5);
+    rect(L, 120, 140, 760, 540, C_HOST, { fill: mix(COL.board, C_HOST, .05) });
+    lbl(L, 'Intranet: private addresses', 150, 200, { size: 32, anchor: 'start', fill: C_HOST });
+    mono(L, '10.0.0.0 /8', 150, 260, { size: 30, anchor: 'start', weight: 700 });
+    lbl(L, 'subnetted on /16 or /24 boundaries, e.g.', 150, 310, { size: 22, anchor: 'start', fill: COL.dim });
+    ['10.1.0.0 /16', '10.2.0.0 /16', '10.3.1.0 /24'].forEach((s, i) => mono(L, s, 180, 370 + i * 55, { size: 28, anchor: 'start', fill: C_HOST }));
+    const R = appear(p, m('dmz'), .5);
+    rect(R, 940, 140, 540, 540, C_NET, { fill: mix(COL.board, C_NET, .05) });
+    lbl(R, 'DMZ: public addresses', 970, 200, { size: 32, anchor: 'start', fill: C_NET });
+    lbl(R, 'internet-facing servers', 970, 245, { size: 22, anchor: 'start', fill: COL.dim });
+    device(p, 'server', 1080, 420, 'web', { t0: m('dmz', .3), c: C_NET });
+    device(p, 'server', 1320, 420, 'mail', { t0: m('dmz', .5), c: C_NET });
+  }],
+
+  ['q3', 'Your turn', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-pick', prompt: ['From 192.168.5.0 /24 you need 6 equal subnets, the largest with 25 hosts. Which prefix?'],
+    build: choice([['/27'], ['/26'], ['/28'], ['/29']], 0,
+      '/27: 8 subnets (≥ 6) of 30 hosts (≥ 25). Both needs are met.',
+      [null, '/26 gives only 4 subnets.', '/28 gives only 14 hosts per subnet.', '/29 gives only 6 hosts per subnet.']),
+  }], done) }],
+
+  ['wrap', 'Summary', (m) => {
+    summary(panel(0), [['Routers stop broadcasts: one domain per interface.', 'w1', COL.task],
+      ['Subnetting: smaller domains, performance, security.', 'w2', C_NET],
+      ['n borrowed bits → 2ⁿ subnets; h host bits → 2ʰ − 2 hosts.', 'w3', C_BOR],
+      ['Pick a prefix that fits the subnets and the largest one.', 'w4', C_HOST]], m);
+  }],
+
+  ['final1', 'Lesson practice', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-flood', prompt: ['A switch receives a broadcast. Where does it send it?'],
+    build: choice([['Out every port except the one it came in on'], ['Only to the router'], ['Nowhere: switches drop broadcasts'], ['Back out the port it came in on']], 0,
+      'Switches flood broadcasts within the broadcast domain.',
+      [null, 'It floods to every other port, not just the router’s.', 'Routers stop broadcasts; switches pass them on.', 'It never sends a frame back where it came from.']),
+  }, {
+    id: 'p-3bits', prompt: ['You borrow 3 bits from a /24. What do you get?'],
+    build: choice([['/27, 8 subnets'], ['/27, 6 subnets'], ['/21, 8 subnets'], ['/27, 3 subnets']], 0,
+      '24 + 3 = /27, and 2³ = 8 subnets.',
+      [null, '2³ is 8; the “− 2” applies to hosts, not subnets.', 'Borrowing adds to the prefix: 24 + 3.', 'Subnets double with each bit: 2³ = 8.']),
+  }, {
+    id: 'p-28h', prompt: ['How many usable hosts does a /28 subnet have?'],
+    build: choice([['14'], ['16'], ['28'], ['4']], 0, '4 host bits: 2⁴ − 2 = 14.',
+      [null, '16 includes the network and broadcast addresses.', '28 is the prefix length.', '4 is the number of host bits.']),
+  }, {
+    id: 'p-26start', prompt: ['Where do the /26 subnets of 192.168.1.0 /24 start?'],
+    build: choice([['.0, .64, .128, .192'], ['.0, .26, .52, .78'], ['.0, .32, .64, .96'], ['.0, .63, .127, .191']], 0,
+      'A /26 is 64 addresses wide, so subnets start every 64.',
+      [null, 'The step is the subnet size (64), not the prefix length.', 'Steps of 32 are /27 subnets.', 'Those are the broadcast addresses, the last of each subnet (minus .0).']),
+  }, {
+    id: 'p-fit', prompt: ['From 10.10.0.0 /16 you need 12 subnets, the largest with 500 hosts. Which of these prefixes works?'],
+    build: choice([['/20'], ['/19'], ['/24'], ['/18']], 0,
+      '/20 borrows 4 bits: 16 subnets (≥ 12) with 4,094 hosts each (≥ 500).',
+      [null, '/19 borrows 3 bits: only 8 subnets.', '/24 leaves 8 host bits: only 254 hosts.', '/18 borrows 2 bits: only 4 subnets.']),
+  }], done, 'Lesson practice') }],
+
+  ['finish', 'Finished', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>

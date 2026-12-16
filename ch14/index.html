@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VLSM and Structured Design — CSCI342 Computer Networks</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render"><!-- hold the first frame until the player exists, so the page transition can run -->
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../brand.js"></script>
+<script src="../net.js"></script>
+<script src="audio/en/timings.js"></script>
+<script>
+'use strict';
+const CHAPTER = { number: 14, label: '11.4', title: 'VLSM and structured design', minutes: 7, language: 'en' };
+// Play the narration straight from its <audio> elements, not through Web Audio: opened from disk (file://) or inside a
+// sandboxed frame, Web Audio turns a clip from another origin into silence. This lesson has no music or effects.
+window.AudioContext = undefined;
+const C_WAN = C_BC, C_FREE = COL.faint;
+
+function moduleChips(p, cur, t0) {
+  [['11.1', 'address structure'], ['11.2', 'casts & address types'], ['11.3', 'subnetting'], ['11.4', 'VLSM & design']].forEach(([n, s], i) => {
+    const on = n === cur, c = on ? COL.task : COL.dim, g = appear(p, t0 + i * .1, .5);
+    rect(g, 110 + i * 350, 500, 330, 110, c, { fill: mix(COL.board, c, on ? .18 : .05) });
+    mono(g, n, 135 + i * 350, 548, { size: 30, fill: c, anchor: 'start', weight: 700 });
+    lbl(g, s, 135 + i * 350, 588, { size: 22, anchor: 'start', fill: on ? COL.chalk : COL.dim });
+  });
+}
+// A block on an address bar: [from, size) of 'total' addresses across x0..x0+W.
+function block(p, x0, W, total, y, h, from, size, label, c, t0, { size2 = 24, sub = '' } = {}) {
+  const px = W / total, g = appear(p, t0, .35);
+  rect(g, x0 + from * px + 2, y, size * px - 4, h, c, { fill: mix(COL.board, c, c === C_FREE ? .06 : .3), rx: 5, sw: 2 });
+  if (label) mono(g, label, x0 + (from + size / 2) * px, y + h / 2 + (sub ? -2 : 9), { size: size2, weight: 700, fill: c === C_FREE ? COL.dim : c });
+  if (sub) lbl(g, sub, x0 + (from + size / 2) * px, y + h / 2 + 26, { size: 18, fill: COL.dim, weight: 500 });
+  return g;
+}
+
+const BEATS = [
+  ['intro', 'VLSM and structured design', (m) => {
+    const p = panel(0);
+    titleCard(p, 'CSCI342 · Module 11 · IPv4 Addressing', 'VLSM and Structured Design');
+    moduleChips(p, '11.4', m('vlsm'));
+  }],
+
+  ['waste', 'Equal subnets waste addresses', (m) => {
+    const p = panel(0);
+    const R1 = [470, 280], R2 = [1130, 280], R3 = [800, 540];
+    const lanBox = (x, y, name, sub, t0, c = C_HOST) => {
+      const g = appear(p, t0, .4);
+      rect(g, x - 110, y - 42, 220, 84, c, { fill: mix(COL.board, c, .12) });
+      lbl(g, name, x, y - 4, { size: 26, fill: c });
+      lbl(g, sub, x, y + 26, { size: 20, fill: COL.dim, weight: 500 });
+    };
+    [[[240, 180], R1], [[240, 380], R1], [[1360, 280], R2], [[1110, 560], R3]].forEach(([a, b], i) => wire(p, a[0], a[1], b[0], b[1], .2));
+    lanBox(240, 180, 'LAN A', '/27', .2); lanBox(240, 380, 'LAN B', '/27', .3); lanBox(1360, 280, 'LAN C', '/27', .4);
+    lanBox(1110, 560, 'LAN D', '28 hosts · /27', m('big'), COL.task);
+    [[R1, R2], [R2, R3], [R1, R3]].forEach(([a, b], i) => wire(p, a[0], a[1], b[0], b[1], m('wans', i * .3), { c: C_WAN, w: 4 }));
+    [R1, R2, R3].forEach((r, i) => device(p, 'router', ...r, '', { t0: .2 + i * .1 }));
+    show(lbl(p, '3 WAN links', 800, 380, { size: 24, fill: C_WAN, o: 0 }), m('wans', 1));
+    show(mono(p, '/27: 8 subnets × 30 hosts', 800, 130, { size: 30, weight: 700, fill: COL.task, o: 0 }), m('mask27'));
+    [[(R1[0] + R2[0]) / 2, R1[1] - 52], [(R2[0] + R3[0]) / 2 + 60, (R2[1] + R3[1]) / 2], [(R1[0] + R3[0]) / 2 - 60, (R1[1] + R3[1]) / 2]].forEach(([x, y], i) => {
+      const t = mono(p, 'uses 2 of 30', x, y, { size: 20, fill: C_WAN, weight: 700, o: 0 }); show(t, m('links', i * .3));
+      const w = mono(p, '28 wasted', x, y + 26, { size: 20, fill: COL.bad, weight: 700, o: 0 }); show(w, m('each', i * .3));
+    });
+    show(mono(p, '3 × 28 = 84 unused addresses', 800, 700, { size: 34, weight: 700, fill: COL.bad, o: 0 }), m('total'));
+  }],
+
+  ['vlsm', 'Subnet a subnet', (m) => {
+    const p = panel(0);
+    show(mono(p, '192.168.20.0 /24 in /27 blocks', 800, 120, { size: 30, weight: 700, o: 0 }), .2);
+    const x0 = 200, W = 1200;
+    ['A', 'B', 'C', 'D'].forEach((n, i) => block(p, x0, W, 256, 160, 80, i * 32, 32, 'LAN ' + n, C_HOST, m('spare', i * .2), { size2: 22, sub: '.' + i * 32 }));
+    [128, 160, 192].forEach((a, i) => block(p, x0, W, 256, 160, 80, a, 32, 'spare', C_FREE, m('spare', 1 + i * .15), { size2: 20, sub: '.' + a }));
+    const sel = block(p, x0, W, 256, 160, 80, 224, 32, '.224', C_WAN, m('last'), { size2: 22 });
+    pulse(sel, m('last', .4), 1.05);
+    const zx = x0 + 224 * W / 256;
+    draw(path(p, `M${zx} 250L${x0} 360M${zx + 150} 250L${x0 + W} 360`, { stroke: C_WAN, 'stroke-width': 2, 'stroke-dasharray': '8 6', fill: 'none' }, { d: 0 }), m('split'), .5);
+    show(mono(p, '192.168.20.224 /27 → eight /30s', 800, 345, { size: 24, fill: C_WAN, o: 0 }), m('split', .3));
+    for (let i = 0; i < 8; i++) {
+      const a = 224 + i * 4, wan = i < 3;
+      const g = block(p, x0, W, 32, 380, 90, i * 4, 4, '.' + a, C_WAN, m('split', .6 + i * .1), { size2: 22, sub: '/30' });
+      if (wan) show(lbl(p, 'WAN ' + (i + 1), x0 + (i * 4 + 2) * W / 32, 510, { size: 24, fill: C_WAN, o: 0 }), m('use', i * .3));
+      else tw(g.firstChild, { c_stroke: C_FREE, c_fill: mix(COL.board, C_FREE, .06) }, m('left', (i - 3) * .1), .4);
+    }
+    show(lbl(p, '5 left for later', x0 + 20 * W / 32, 510, { size: 24, fill: COL.dim, o: 0 }), m('left', .4));
+    show(lbl(p, 'each /30: 4 addresses, 2 hosts — exactly a WAN link', 800, 620, { size: 28, fill: COL.task, o: 0 }), m('left', 1.5));
+  }],
+
+  ['rule', 'Largest first', (m) => {
+    const p = panel(0);
+    show(lbl(p, 'VLSM rule', 800, 150, { size: 32, fill: COL.dim, o: 0 }), .2);
+    [['largest subnet first', 'largest', 800, C_HOST], ['then the next largest', 'next', 420, C_MC], ['… down to the smallest', 'smallest', 180, C_WAN]].forEach(([s, mark, w, c], i) => {
+      const g = appear(p, m(mark), .4);
+      rect(g, 200, 220 + i * 140, w, 100, c, { fill: mix(COL.board, c, .3) });
+      lbl(g, s, 230 + w, 282 + i * 140, { size: 32, anchor: 'start', fill: c });
+    });
+    show(lbl(p, 'big blocks first keep every subnet on a clean boundary', 800, 690, { size: 26, fill: COL.task, o: 0 }), m('smallest', 1.5));
+  }],
+
+  ['q1', 'Your turn', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-30in27', prompt: ['How many /30 subnets fit in one /27?'],
+    build: choice([['8'], ['4'], ['2'], ['30']], 0, '3 more bits (27 → 30): 2³ = 8 subnets.',
+      [null, '4 is the number of addresses in each /30.', '2 is the hosts per /30.', '30 is the hosts in the whole /27.']),
+  }, {
+    id: 'c-30h', prompt: ['How many usable host addresses does a /30 have?'],
+    build: choice([['2'], ['4'], ['1'], ['30']], 0, '2 host bits: 2² − 2 = 2, exactly a point-to-point link.',
+      [null, '4 includes the network and broadcast addresses.', 'A link has two ends, and a /30 gives two hosts.', '30 is the prefix length.']),
+  }], done) }],
+
+  ['example', 'A VLSM plan', (m) => {
+    const p = panel(0);
+    show(mono(p, '192.168.1.0 /24', 800, 120, { size: 34, weight: 700, o: 0 }), .2);
+    show(lbl(p, 'needs: 60 hosts · 28 hosts · 12 hosts · 2 (WAN)', 800, 170, { size: 28, fill: COL.dim, o: 0 }), .6);
+    const x0 = 200, W = 1200;
+    const base = appear(p, .8, .4);
+    rect(base, x0, 260, W, 90, C_FREE, { fill: mix(COL.board, C_FREE, .05), rx: 6 });
+    mono(base, '.0', x0, 390, { size: 22, fill: COL.dim }); mono(base, '.255', x0 + W, 390, { size: 22, fill: COL.dim });
+    const row = (y, need, bits, pf, range, mark, c) => {
+      const g = appear(p, m(mark), .4);
+      lbl(g, need, 220, y, { size: 26, anchor: 'start' });
+      mono(g, bits, 520, y, { size: 24, anchor: 'start', fill: COL.dim });
+      mono(g, pf, 820, y, { size: 28, anchor: 'start', fill: c, weight: 700 });
+      mono(g, range, 1020, y, { size: 26, anchor: 'start', fill: c });
+    };
+    block(p, x0, W, 256, 260, 90, 0, 64, '/26', C_HOST, m('s60')); row(470, '60 hosts', '6 host bits', '/26', '.0 – .63', 's60', C_HOST);
+    block(p, x0, W, 256, 260, 90, 64, 32, '/27', C_MC, m('s28')); row(530, '28 hosts', '5 host bits', '/27', '.64 – .95', 's28', C_MC);
+    block(p, x0, W, 256, 260, 90, 96, 16, '/28', C_NET, m('s12'), { size2: 18 }); row(590, '12 hosts', '4 host bits', '/28', '.96 – .111', 's12', C_NET);
+    block(p, x0, W, 256, 260, 90, 112, 4, '', C_WAN, m('s2')); row(650, '2 (WAN)', '2 host bits', '/30', '.112 – .115', 's2', C_WAN);
+    show(lbl(p, 'free: .116 – .255', x0 + 186 * W / 256, 312, { size: 24, fill: COL.dim, o: 0 }), m('free'));
+  }],
+
+  ['q2', 'Your turn', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-next', prompt: ['From 10.0.0.0 /24, 10.0.0.0 /26 and 10.0.0.64 /27 are used. A LAN needs 12 hosts. Which subnet comes next?'],
+    build: choice([['10.0.0.96 /28'], ['10.0.0.64 /28'], ['10.0.0.100 /28'], ['10.0.0.128 /27']], 0,
+      '12 hosts need a /28 (14 hosts), and the next free address after .64 /27 (.64 – .95) is .96.',
+      [null, '.64 – .95 is already used by the /27.', 'A /28 must start on a multiple of 16: .96, not .100.', 'A /27 is bigger than needed; a /28 fits at .96.']),
+  }], done) }],
+
+  ['plan', 'Planning a network', (m) => {
+    const p = panel(0);
+    show(lbl(p, 'IPv4 address planning', 800, 130, { size: 32, fill: COL.dim, o: 0 }), .2);
+    [['Study the network: how each area is divided', 's1'], ['Count the subnets, and the hosts in each', 's2'], ['Decide private vs public address space', 's3'], ['Plan DHCP pools and VLAN pools', 's4']].forEach(([s, mark], i) => {
+      const g = G(p, { x: -16, y: 230 + i * 110, o: 0 });
+      mk('circle', { cx: 230, cy: -12, r: 28, fill: COL.task }, g);
+      T(g, String(i + 1), { x: 230, y: -1, size: 30, fill: COL.board, weight: 700, anchor: 'middle' });
+      T(g, s, { x: 290, size: 36, weight: 600 });
+      tw(g, { o: 1, x: 0 }, m(mark), .5);
+    });
+  }],
+
+  ['devices', 'Device addressing', (m) => {
+    const p = panel(0);
+    [['End-user clients', 'DHCP', 'clients', C_HOST], ['Servers and printers', 'static', 'servers', C_NET], ['Internet-facing servers', 'public, via NAT', 'public', C_MC],
+     ['Intermediary devices', 'static, for management', 'inter', C_NET], ['Gateway (router)', 'static', 'gw', COL.task]].forEach(([d, a, mark, c], i) => {
+      const y = 150 + i * 80, g = appear(p, m(mark), .4);
+      rect(g, 150, y - 46, 1300, 68, c, { fill: mix(COL.board, c, .07), sw: 2 });
+      lbl(g, d, 180, y, { size: 30, anchor: 'start' });
+      lbl(g, a, 1420, y, { size: 30, anchor: 'end', fill: c });
+    });
+    const pat = appear(p, m('pattern'), .5);
+    lbl(pat, 'example pattern in each /24', 800, 560, { size: 22, fill: COL.dim });
+    const x0 = 150, W = 1300;
+    [[1, 1, '.1', COL.task], [2, 8, '.2–.9', C_NET], [10, 20, '.10–.29', C_NET], [100, 151, '.100–.250 DHCP', C_HOST]].forEach(([from, size, s, c]) => {
+      rect(pat, x0 + from * W / 256, 590, Math.max(size * W / 256, 8), 60, c, { fill: mix(COL.board, c, .35), rx: 4, sw: 2 });
+    });
+    [['.1 gateway', 1, COL.task], ['.2–.9 switches', 30, C_NET], ['.10–.29 servers', 80, C_NET], ['.100–.250 DHCP pool', 175, C_HOST]].forEach(([s, at, c], i) =>
+      lbl(pat, s, x0 + at * W / 256, 690 + (i % 2) * 32, { size: 22, fill: c, anchor: i ? 'middle' : 'start' }));
+  }],
+
+  ['q3', 'Your turn', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-static', prompt: ['Static address or DHCP?'],
+    build: grid([
+      { parts: ['Student laptops'], ans: ['d'], why: 'End-user clients come and go: DHCP.' },
+      { parts: ['Department file server'], ans: ['s'], why: 'Servers need a predictable address: static.' },
+      { parts: ['Network printer'], ans: ['s'], why: 'Printers need a predictable address: static.' },
+      { parts: ['Lab desktop PCs'], ans: ['d'], why: 'End-user clients: DHCP.' },
+      { parts: ['Router interface (gateway)'], ans: ['s'], why: 'Hosts point to the gateway, so it must not change: static.' },
+    ], [['s', 'Static', C_NET, '1'], ['d', 'DHCP', C_HOST, '2']], { multi: false, text: true }),
+  }], done) }],
+
+  ['wrap', 'Summary', (m) => {
+    summary(panel(0), [['Equal subnets waste addresses on small links.', 'w1', COL.bad],
+      ['VLSM subnets a subnet: each gets the size it needs.', 'w2', C_WAN],
+      ['Place the largest subnet first, down to the smallest.', 'w3', C_HOST],
+      ['Plan the network; one addressing pattern per device type.', 'w4', COL.task]], m);
+  }],
+
+  ['final1', 'Lesson practice', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-vlsm', prompt: ['What does VLSM let you do?'],
+    build: choice([['Use different subnet masks by subnetting a subnet'], ['Use one mask for every subnet'], ['Translate private addresses to public'], ['Assign addresses automatically']], 0,
+      'Variable length subnet masking gives each subnet the size it needs.',
+      [null, 'That is traditional equal-size subnetting.', 'That is NAT.', 'That is DHCP.']),
+  }, {
+    id: 'p-order', prompt: ['In VLSM, which subnet do you place first?'],
+    build: choice([['The one with the most hosts'], ['The WAN links'], ['The one with the fewest hosts'], ['Any order works']], 0,
+      'Start with the largest, then work down to the smallest.',
+      [null, 'WAN links are the smallest: they go last.', 'Small subnets first can block the big ones from a clean boundary.', 'The order matters: largest first.']),
+  }, {
+    id: 'p-wan', prompt: ['Which prefix fits a point-to-point WAN link best?'],
+    build: choice([['/30'], ['/24'], ['/27'], ['/32']], 0, 'A /30 gives exactly 2 host addresses.',
+      [null, '/24 wastes 252 addresses on a link.', '/27 wastes 28 addresses on a link.', '/32 is a single address, with no room for two ends.']),
+  }, {
+    id: 'p-50', prompt: ['A LAN needs 50 hosts. What is the smallest prefix that fits?'],
+    build: choice([['/26'], ['/27'], ['/25'], ['/28']], 0, '/26: 2⁶ − 2 = 62 hosts ≥ 50.',
+      [null, '/27 gives only 30 hosts.', '/25 fits (126 hosts) but is twice as big as needed.', '/28 gives only 14 hosts.']),
+  }, {
+    id: 'p-staticq', prompt: ['Which device should have a static address?'],
+    build: choice([['A web server'], ['A student’s laptop'], ['A guest’s phone'], ['A lab desktop']], 0,
+      'Servers need predictable addresses so others can always find them.',
+      [null, 'Laptops are clients: DHCP.', 'Guest devices are clients: DHCP.', 'Lab desktops are clients: DHCP.']),
+  }], done, 'Lesson practice') }],
+
+  ['finish', 'Finished', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>

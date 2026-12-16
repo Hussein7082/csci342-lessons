@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IPv4 Address Structure — CSCI342 Computer Networks</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render"><!-- hold the first frame until the player exists, so the page transition can run -->
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../brand.js"></script>
+<script src="../net.js"></script>
+<script src="audio/en/timings.js"></script>
+<script>
+'use strict';
+const CHAPTER = { number: 11, label: '11.1', title: 'IPv4 address structure', minutes: 7, language: 'en', next: '../ch12/' };
+// Play the narration straight from its <audio> elements, not through Web Audio: opened from disk (file://) or inside a
+// sandboxed frame, Web Audio turns a clip from another origin into silence. This lesson has no music or effects.
+window.AudioContext = undefined;
+
+// Lesson chips for the module, the current one lit.
+function moduleChips(p, cur, t0) {
+  [['11.1', 'address structure'], ['11.2', 'casts & address types'], ['11.3', 'subnetting'], ['11.4', 'VLSM & design']].forEach(([n, s], i) => {
+    const on = n === cur, c = on ? COL.task : COL.dim, g = appear(p, t0 + i * .1, .5);
+    rect(g, 110 + i * 350, 500, 330, 110, c, { fill: mix(COL.board, c, on ? .18 : .05) });
+    mono(g, n, 135 + i * 350, 548, { size: 30, fill: c, anchor: 'start', weight: 700 });
+    lbl(g, s, 135 + i * 350, 588, { size: 22, anchor: 'start', fill: on ? COL.chalk : COL.dim });
+  });
+}
+// An address written with its network part blue and host part yellow, split after 'net' octets.
+function coloured(p, addr, x, y, net, t0, size = 30) {
+  const parts = addr.split('.'), a = parts.slice(0, net).join('.') + '.', b = parts.slice(net).join('.');
+  const g = appear(p, t0, .4);
+  mono(g, a, x, y, { size, anchor: 'end', fill: C_NET, weight: 700 });
+  mono(g, b, x, y, { size, anchor: 'start', fill: C_HOST, weight: 700 });
+  return g;
+}
+
+const BEATS = [
+  ['intro', 'IPv4 addressing', (m) => {
+    const p = panel(0);
+    titleCard(p, 'CSCI342 · Module 11 · IPv4 Addressing', 'IPv4 Address Structure');
+    moduleChips(p, '11.1', m('plan'));
+  }],
+
+  ['parts', 'Network and host portions', (m) => {
+    const p = panel(0);
+    octets(p, '192.168.10.10', 200, 200, m('addr'), { showBits: false, size: 60 });
+    show(lbl(p, 'four octets', 800, 120, { size: 26, fill: COL.dim, weight: 500, o: 0 }), m('addr', 2));
+    octets(p, '192.168.10.10', 200, 280, m('bits'), { showDec: false, bitSize: 28, gap: 34 });
+    show(lbl(p, '32 bits', 800, 400, { size: 26, fill: COL.dim, weight: 500, o: 0 }), m('bits', 1));
+    const net = rect(p, 200, 300, 900, 60, C_NET, { fill: mix(COL.board, C_NET, .2), o: 0 });
+    const host = rect(p, 1100, 300, 300, 60, C_HOST, { fill: mix(COL.board, C_HOST, .2), o: 0 });
+    p.insertBefore(net, p.firstChild); p.insertBefore(host, p.firstChild);
+    show(net, m('net'), .4); show(host, m('host'), .4);
+    show(lbl(p, 'network portion', 650, 440, { size: 32, fill: C_NET, o: 0 }), m('net'));
+    show(lbl(p, 'host portion', 1250, 440, { size: 32, fill: C_HOST, o: 0 }), m('host'));
+    show(lbl(p, 'same on every device of this network', 650, 480, { size: 22, fill: COL.dim, weight: 500, o: 0 }), m('net', 1));
+    show(lbl(p, 'unique to each device', 1250, 480, { size: 22, fill: COL.dim, weight: 500, o: 0 }), m('host', 1));
+    ['192.168.10.10', '192.168.10.11', '192.168.10.25'].forEach((a, i) => coloured(p, a, 560 + i * 330, 580, 3, m('host', 1.5 + i * .2), 30));
+    show(lbl(p, '“street name”', 650, 680, { size: 28, fill: C_NET, o: 0 }), m('street'));
+    show(lbl(p, '“house number”', 1250, 680, { size: 28, fill: C_HOST, o: 0 }), m('street', .8));
+  }],
+
+  ['binary', 'Octets in binary', (m) => {
+    const p = panel(0);
+    show(mono(p, '192', 800, 180, { size: 80, weight: 700, o: 0 }), .2);
+    const pv = [128, 64, 32, 16, 8, 4, 2, 1], x0 = 415, dx = 110;
+    const g = appear(p, m('cols'), .5);
+    pv.forEach((v, i) => mono(g, String(v), x0 + i * dx, 320, { size: 34, fill: COL.dim, weight: 600 }));
+    [0, 1].forEach(i => {
+      const c = mk('circle', { cx: x0 + i * dx, cy: 308, r: 40, fill: 'none', stroke: COL.task, 'stroke-width': 4 }, p);
+      put(c, { o: 0 }); show(c, m('pick', i * .6), .3);
+    });
+    show(mono(p, '128 + 64 = 192', 800, 520, { size: 40, fill: COL.task, weight: 700, o: 0 }), m('pick', 1.4));
+    '11000000'.split('').forEach((b, i) => show(mono(p, b, x0 + i * dx, 420, { size: 52, weight: 700, fill: b === '1' ? COL.task : COL.chalk, o: 0 }), m('res', .1 + i * .08)));
+  }],
+
+  ['mask', 'The subnet mask', (m) => {
+    const p = panel(0);
+    const x0 = 250, w = 290;
+    lbl(appear(p, .2), 'address', x0 - 20, 220, { size: 26, fill: COL.dim, anchor: 'end' });
+    octets(p, '192.168.10.10', x0, 220, .2, { w, size: 44 });
+    lbl(appear(p, m('mask')), 'mask', x0 - 20, 420, { size: 26, fill: C_MASK, anchor: 'end' });
+    const mk0 = octets(p, '255.255.255.0', x0, 420, m('mask'), { w, size: 44 });
+    mk0.dec.forEach(e => e.setAttribute('fill', C_MASK));
+    const ones = rect(p, x0, 444, w * 3, 56, C_NET, { fill: mix(COL.board, C_NET, .22), o: 0 });
+    const zeros = rect(p, x0 + w * 3, 444, w, 56, C_HOST, { fill: mix(COL.board, C_HOST, .22), o: 0 });
+    p.insertBefore(ones, p.firstChild); p.insertBefore(zeros, p.firstChild);
+    show(ones, m('ones'), .4); show(zeros, m('zeros'), .4);
+    show(lbl(p, '1 = network bit', x0 + w * 1.5, 560, { size: 28, fill: C_NET, o: 0 }), m('ones'));
+    show(lbl(p, '0 = host bit', x0 + w * 3.5, 560, { size: 28, fill: C_HOST, o: 0 }), m('zeros'));
+    const scan = rect(p, x0 - 6, 245, 30, 270, COL.task, { fill: 'none', sw: 3, rx: 6, o: 0 });
+    show(scan, m('compare'), .2); tw(scan, { x: w * 4 - 24 }, m('compare', .2), 2.6, io); hide(scan, m('compare', 3), .3);
+    show(lbl(p, 'compared bit by bit, left to right', 800, 640, { size: 26, fill: COL.task, o: 0 }), m('compare', .4));
+  }],
+
+  ['anding', 'ANDing', (m) => {
+    const p = panel(0);
+    const tt = appear(p, m('rule', -.2), .4);
+    lbl(tt, 'AND', 250, 170, { size: 26, fill: COL.dim });
+    [['1 AND 1', '1', 'rule'], ['1 AND 0', '0', 'rule2'], ['0 AND 1', '0', 'rule2'], ['0 AND 0', '0', 'rule2']].forEach(([a, r, mark], i) => {
+      const g = appear(p, m(mark, i > 1 ? .2 * (i - 1) : 0), .3);
+      mono(g, a, 150, 230 + i * 56, { size: 30, anchor: 'start' });
+      mono(g, '= ' + r, 290, 230 + i * 56, { size: 30, anchor: 'start', fill: r === '1' ? COL.task : COL.chalk, weight: 700 });
+    });
+    const cols = [760, 960, 1160, 1360], row = (y, vals, name, t0, c = COL.chalk, step = 0) => {
+      lbl(appear(p, t0), name, 640, y, { size: 26, fill: c === COL.chalk ? COL.dim : c, anchor: 'end' });
+      return vals.map((v, i) => showAt(mono(p, v, cols[i], y, { size: 42, weight: 700, fill: c }), t0 + i * step));
+    };
+    row(240, ['192', '168', '10', '10'], 'address', m('apply'));
+    row(320, ['255', '255', '255', '0'], 'mask', m('apply', .4), C_MASK);
+    draw(path(p, 'M680 350H1440', { stroke: COL.chalk, 'stroke-width': 2 }, { d: 0 }), m('apply', .8), .4);
+    const r1 = row(415, ['192', '168', '10'], 'network', m('o123'), C_NET, .5);
+    const r2 = showAt(mono(p, '0', cols[3], 415, { size: 42, weight: 700, fill: C_NET }), m('o4', .5));
+    [0, 1, 2].forEach(i => show(mono(p, '.', cols[i] + 100, 415, { size: 42, weight: 700, fill: COL.dim, o: 0 }), m('o123')));
+    const d = appear(p, m('o4'), .4);
+    lbl(d, 'last octet, bit by bit', 1140, 510, { size: 22, fill: COL.dim, anchor: 'start' });
+    [['00001010', 'address'], ['00000000', 'mask'], ['00000000', 'AND']].forEach(([b, n], i) => {
+      mono(d, b, 1440, 560 + i * 50, { size: 30, anchor: 'end', fill: i === 2 ? C_NET : COL.chalk });
+      lbl(d, n, 1140, 560 + i * 50, { size: 22, fill: COL.dim, anchor: 'start' });
+    });
+    const box = rect(p, 680, 365, 780, 72, C_NET, { fill: 'none', sw: 3, o: 0 }); show(box, m('result'), .3);
+    show(lbl(p, 'network address: 192.168.10.0', 900, 700, { size: 34, fill: C_NET, o: 0 }), m('result', .3));
+  }],
+
+  ['q1', 'Your turn', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-and24', prompt: ['Address 172.16.4.35, mask 255.255.255.0. What is the network address?'],
+    build: choice([['172.16.4.0'], ['172.16.0.0'], ['172.16.4.255'], ['0.0.0.35']], 0,
+      'The mask keeps the first three octets (255) and zeroes the last (0): 172.16.4.0.',
+      [null, 'The third octet’s mask is 255, so 4 is kept.', 'That is the broadcast address: host bits all ones.', 'That keeps the host part instead of the network part.']),
+  }, {
+    id: 'c-and26', prompt: ['Address 192.168.1.70, mask 255.255.255.192. What is the network address? (70 = 01000110, 192 = 11000000)'],
+    build: choice([['192.168.1.64'], ['192.168.1.0'], ['192.168.1.70'], ['192.168.1.192']], 0,
+      '01000110 AND 11000000 = 01000000 = 64, so the network address is 192.168.1.64.',
+      [null, 'The last octet’s mask is 192, not 0: two bits of 70 survive.', '70 has host bits that the mask turns to 0.', '192 is the mask value, not the result of the AND.']),
+  }], done) }],
+
+  ['prefix', 'Prefix length', (m) => {
+    const p = panel(0);
+    lbl(appear(p, .2), 'mask', 230, 200, { size: 26, fill: C_MASK, anchor: 'end' });
+    const mk0 = octets(p, '255.255.255.0', 250, 200, .2, { w: 290 });
+    mk0.dec.forEach(e => e.setAttribute('fill', C_MASK));
+    mk0.bits.flat().forEach((b, i) => { if (i < 24) pulse(b, m('count', .3 + i * .1), 1.25); });
+    show(lbl(p, '24 ones', 610, 340, { size: 30, fill: C_NET, o: 0 }), m('count', 2.8));
+    show(mono(p, '/24', 1250, 350, { size: 80, weight: 700, fill: COL.task, o: 0 }), m('slash'));
+    show(lbl(p, '“slash notation”', 1250, 400, { size: 24, fill: COL.dim, weight: 500, o: 0 }), m('slash', .6));
+    const q = panel(m('table', -.4));
+    const rows = [['/8', '255.0.0.0'], ['/16', '255.255.0.0'], ['/24', '255.255.255.0'], ['/25', '255.255.255.128', '10000000'], ['/26', '255.255.255.192', '11000000'],
+      ['/27', '255.255.255.224', '11100000'], ['/28', '255.255.255.240', '11110000'], ['/29', '255.255.255.248', '11111000'], ['/30', '255.255.255.252', '11111100']];
+    const h = appear(q, m('table'), .4);
+    lbl(h, 'prefix', 300, 130, { size: 22, fill: COL.dim }); lbl(h, 'subnet mask', 600, 130, { size: 22, fill: COL.dim }); lbl(h, 'last octet in binary', 1150, 130, { size: 22, fill: COL.dim });
+    const lastAt = [4.6, 6.4, 8.0, 9.3, 10.4, 11.7];
+    rows.forEach(([pf, mask, bits], i) => {
+      const y = 185 + i * 62, t0 = i < 3 ? m('table', .2 + i * .2) : m('last', lastAt[i - 3]);
+      const g = appear(q, t0, .4);
+      mono(g, pf, 300, y, { size: 34, weight: 700, fill: COL.task });
+      mono(g, mask, 460, y, { size: 32, anchor: 'start', fill: C_MASK });
+      if (bits) [...bits].forEach((b, k) => mono(g, b, 1010 + k * 40, y, { size: 32, weight: 700, fill: b === '1' ? C_NET : COL.dim }));
+    });
+  }],
+
+  ['q2', 'Your turn', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-prefix', prompt: ['Match each subnet mask to its prefix length.'],
+    build: grid([
+      { parts: ['255.255.0.0'], ans: ['16'], why: 'Two octets of 255: 16 ones.' },
+      { parts: ['255.255.255.192'], ans: ['26'], why: '24 ones, plus 192 = 11000000 adds 2: /26.' },
+      { parts: ['255.255.255.248'], ans: ['29'], why: '24 ones, plus 248 = 11111000 adds 5: /29.' },
+      { parts: ['255.255.255.128'], ans: ['25'], why: '24 ones, plus 128 = 10000000 adds 1: /25.' },
+    ], [['16', '/16', null, '1'], ['25', '/25', null, '2'], ['26', '/26', null, '3'], ['29', '/29', null, '4']], { multi: false, text: true }),
+  }], done) }],
+
+  ['three', 'Network, host and broadcast', (m) => {
+    const p = panel(0);
+    show(mono(p, 'network 192.168.10.0 /24', 800, 130, { size: 34, weight: 700, o: 0 }), .2);
+    const h = appear(p, .3);
+    lbl(h, 'address', 690, 185, { size: 22, fill: COL.dim, anchor: 'start' }); lbl(h, 'host bits', 1120, 185, { size: 22, fill: COL.dim, anchor: 'start' });
+    [['Network address', '192.168.10.0', '00000000', 'all 0s', 'netaddr', C_NET], ['First host', '192.168.10.1', '00000001', 'all 0s and a 1', 'first', COL.chalk],
+     ['Last host', '192.168.10.254', '11111110', 'all 1s and a 0', 'last', COL.chalk], ['Broadcast address', '192.168.10.255', '11111111', 'all 1s', 'bc', C_BC]].forEach(([n, a, b, s, mark, c], i) => {
+      const y = 250 + i * 105, g = appear(p, m(mark), .4);
+      rect(g, 130, y - 44, 1340, 80, c, { fill: mix(COL.board, c, .08), sw: 2 });
+      lbl(g, n, 160, y + 8, { size: 30, anchor: 'start', fill: c });
+      mono(g, a, 690, y + 8, { size: 32, anchor: 'start', weight: 700 });
+      mono(g, b, 1120, y + 8, { size: 32, anchor: 'start', weight: 700, fill: C_HOST });
+      lbl(g, s, 1450, y + 8, { size: 20, anchor: 'end', fill: COL.dim, weight: 500 });
+    });
+    show(lbl(p, '256 addresses − network − broadcast = 254 host addresses', 800, 700, { size: 30, fill: COL.task, o: 0 }), m('usable'));
+  }],
+
+  ['q3', 'Your turn', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-bc', prompt: ['Network 10.1.1.0 /24. What is its broadcast address?'],
+    build: choice([['10.1.1.255'], ['10.1.1.0'], ['10.1.1.254'], ['10.255.255.255']], 0,
+      'Set all 8 host bits to 1: the last octet becomes 255.',
+      [null, 'That is the network address (host bits all 0).', 'That is the last host address.', 'Only the host bits (the last octet of a /24) become 1s.']),
+  }, {
+    id: 'c-host', prompt: ['Which address can be given to a host on 172.16.5.0 /24?'],
+    build: choice([['172.16.5.100'], ['172.16.5.0'], ['172.16.5.255'], ['172.16.6.1']], 0,
+      '172.16.5.100 is inside the network and is neither the network nor the broadcast address.',
+      [null, 'That is the network address.', 'That is the broadcast address.', 'Its third octet is 6: a different network.']),
+  }], done) }],
+
+  ['wrap', 'Summary', (m) => {
+    summary(panel(0), [['IPv4 address: 32 bits = network portion + host portion.', 'w1', C_NET],
+      ['Subnet mask: 1s mark network bits, 0s host bits.', 'w2', C_MASK],
+      ['Address AND mask = network address; /n counts the 1s.', 'w3', COL.task],
+      ['Host bits all 0 = network; all 1 = broadcast.', 'w4', C_BC]], m);
+  }],
+
+  ['final1', 'Lesson practice', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-bits', prompt: ['How many bits are in an IPv4 address?'],
+    build: choice([['32'], ['8'], ['64'], ['128']], 0, 'Four octets of 8 bits: 32 bits.',
+      [null, '8 bits is one octet.', 'IPv4 uses 32 bits.', '128 bits is an IPv6 address.']),
+  }, {
+    id: 'p-and16', prompt: ['Address 10.20.30.40 /16. What is the network address?'],
+    build: choice([['10.20.0.0'], ['10.0.0.0'], ['10.20.30.0'], ['10.20.255.255']], 0,
+      '/16 keeps the first two octets and zeroes the rest.',
+      [null, '/16 keeps two octets, not one.', 'That would be /24.', 'That is the broadcast address of 10.20.0.0/16.']),
+  }, {
+    id: 'p-27', prompt: ['Which subnet mask is /27?'],
+    build: choice([['255.255.255.224'], ['255.255.255.240'], ['255.255.255.192'], ['255.255.224.0']], 0,
+      '24 ones plus 3 more: 11100000 = 224.',
+      [null, '240 = 11110000 is /28.', '192 = 11000000 is /26.', 'That puts the 3 extra ones in the third octet: /19.']),
+  }, {
+    id: 'p-bc26', prompt: ['Network 192.168.1.64 /26 (64 addresses). What is its broadcast address?'],
+    build: choice([['192.168.1.127'], ['192.168.1.255'], ['192.168.1.128'], ['192.168.1.63']], 0,
+      '64 addresses starting at .64 run to .127; the last one is the broadcast.',
+      [null, 'A /26 is only 64 addresses wide, not the whole octet.', '.128 starts the next /26 network.', '.63 is the broadcast of the previous network, .0 /26.']),
+  }, {
+    id: 'p-hosts', prompt: ['How many host addresses does a /24 network have?'],
+    build: choice([['254'], ['256'], ['255'], ['24']], 0,
+      '2⁸ = 256 addresses, minus the network and broadcast addresses.',
+      [null, 'Two of the 256 are the network and broadcast addresses.', 'Both the network and the broadcast address are not hosts.', '24 is the number of network bits.']),
+  }], done, 'Lesson practice') }],
+
+  ['finish', 'Finished', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>
